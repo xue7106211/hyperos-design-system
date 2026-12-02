@@ -193,7 +193,7 @@ Sidebar 通过各目录 `meta.json` 控制顺序与分组。
 | `/docs/os4/foundations/principles` | `/docs/os4/general/principles` |
 | `/docs/os4/components/feedback/dialog` | `/docs/os4/components/containers/dialog` |
 | `/docs/os4/components/navigation/bottom-nav` | `/docs/os4/components/navigation/bottom-navigation` |
-| `/docs/os4/patterns/empty-states` | `/docs/os4/components/display/empty-state` |
+| `/docs/os4/patterns/empty-states` | `/docs/os4/components/display/list` |
 | `/docs/os4/resources/design-tokens` | `/docs/os4/general/design-token` |
 | `/docs/os4/resources/figma-library` 等旧子页 | `/docs/os4/best-practices` |
 | `/docs/os4/general/overview` | `/docs/os4/general`（已移除「通用设计总览」） |

@@ -155,6 +155,11 @@ const config = {
         permanent: true,
       },
       {
+        source: '/docs/os4/components/actions/near-hand-menu',
+        destination: '/docs/os4/components/actions/menu',
+        permanent: true,
+      },
+      {
         source: '/docs/os4/components/navigation/bottom-nav',
         destination: '/docs/os4/components/navigation/bottom-navigation',
         permanent: true,
@@ -166,7 +171,37 @@ const config = {
       },
       {
         source: '/docs/os4/components/feedback/snackbar',
-        destination: '/docs/os4/components/containers/snackbar',
+        destination: '/docs/os4/components/containers/noticebar',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/containers/snackbar',
+        destination: '/docs/os4/components/containers/noticebar',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/display/card',
+        destination: '/docs/os4/components/display/list',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/display/empty-state',
+        destination: '/docs/os4/components/display/list',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/inputs/radio',
+        destination: '/docs/os4/components/inputs/switch',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/inputs/slider',
+        destination: '/docs/os4/components/inputs/switch',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/inputs/image-picker',
+        destination: '/docs/os4/components/inputs/switch',
         permanent: true,
       },
       {
@@ -193,7 +228,7 @@ const config = {
       },
       {
         source: '/docs/os4/patterns/empty-states',
-        destination: '/docs/os4/components/display/empty-state',
+        destination: '/docs/os4/components/display/list',
         permanent: true,
       },
       {

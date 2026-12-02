@@ -33,35 +33,30 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
 │   │   ├── 标题栏 Action Bar
 │   │   ├── 分段按钮 Segmented Button
 │   │   ├── 子页签 Tabs
-│   │   ├── 搜索栏 Search Bar
+│   │   ├── 搜索栏 SearchBar
 │   │   ├── 侧边导航栏 Sidebar Navigation
 │   │   ├── 导航栏 Navigation
-│   │   ├── 底部工具栏 Bottom Toolbar
-│   │   ├── 页面指示器 Page Indicator
-│   │   ├── 索引 Index Bar
-│   │   └── 滚动条 Scrollbar
+│   │   ├── 工具栏 ToolBar
+│   │   ├── 页面指示器 Page Controls
+│   │   ├── 索引条 Index
+│   │   └── 滚动条 Scroll bar
 │   ├── 菜单和操作
 │   │   ├── 按钮 Button
 │   │   ├── 行动操作按钮 Floating Action Button
-│   │   ├── 菜单 Menu
-│   │   └── 近手菜单 Near-hand Menu
+│   │   └── 菜单 Menu
 │   ├── 选择和输入
 │   │   ├── 开关 Switch
-│   │   ├── 单选 Radio
 │   │   ├── 多选 Checkbox
 │   │   ├── 输入框 Text Field
-│   │   ├── 日期/时间选择器 Date/Time Picker
-│   │   ├── 滑动选择器 Slider
-│   │   └── 图片选择器 Image Picker
+│   │   └── 时间/日期选择器 Picker
 │   ├── 容器类
 │   │   ├── 对话框 Dialog
+│   │   ├── 设备连接弹窗 Proximity Pairing Dialog
 │   │   ├── 抽屉浮窗 Bottom Sheet
-│   │   └── 提示条 Snackbar
+│   │   └── 信息提示条 Noticebar
 │   └── 展示类
 │       ├── 列表 List
-│       ├── 卡片 Card
-│       ├── 徽标 Badge
-│       └── 空状态 Empty State
+│       └── 新事件提示 Badge
 ├── 人机交互标准
 │   ├── Index                    # 模块总览
 │   ├── 硬件按钮
@@ -96,7 +91,7 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
 │   ├── 滚动视图
 │   ├── 选择 picker（选）
 │   ├── 系统分享
-│   ├── 加载刷新
+│   ├── 加载 Loading
 │   ├── 信息提示
 │   ├── 系统体验
 │   ├── 信息展示
@@ -132,35 +127,30 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
     - 标题栏 Action Bar
     - 分段按钮 Segmented Button
     - 子页签 Tabs
-    - 搜索栏 Search Bar
+    - 搜索栏 SearchBar
     - 侧边导航栏 Sidebar Navigation
     - 导航栏 Navigation
-    - 底部工具栏 Bottom Toolbar
-    - 页面指示器 Page Indicator
-    - 索引 Index Bar
-    - 滚动条 Scrollbar
+    - 工具栏 ToolBar
+    - 页面指示器 Page Controls
+    - 索引条 Index
+    - 滚动条 Scroll bar
   - 菜单和操作
     - 按钮 Button
     - 行动操作按钮 Floating Action Button
     - 菜单 Menu
-    - 近手菜单 Near-hand Menu
   - 选择和输入
     - 开关 Switch
-    - 单选 Radio
     - 多选 Checkbox
     - 输入框 Text Field
-    - 日期/时间选择器 Date/Time Picker
-    - 滑动选择器 Slider
-    - 图片选择器 Image Picker
+    - 时间/日期选择器 Picker
   - 容器类
     - 对话框 Dialog
+    - 设备连接弹窗 Proximity Pairing Dialog
     - 抽屉浮窗 Bottom Sheet
-    - 提示条 Snackbar
+    - 信息提示条 Noticebar
   - 展示类
     - 列表 List
-    - 卡片 Card
-    - 徽标 Badge
-    - 空状态 Empty State
+    - 新事件提示 Badge
 - 人机交互标准
   - Index（模块总览）
   - 硬件按钮
@@ -195,7 +185,7 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
   - 滚动视图
   - 选择 picker（选）
   - 系统分享
-  - 加载刷新
+  - 加载 Loading
   - 信息提示
   - 系统体验
   - 信息展示
@@ -233,11 +223,8 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
 |------|-------------|------|
 | 标题栏 | Action Bar | 现有 `top-app-bar.mdx` |
 | 行动操作按钮 | Floating Action Button | 现有 `floating-action-button.mdx` |
-| 近手菜单 | Near-hand Menu | 暂无现页，可改为 Contextual Menu 等 |
 | 抽屉浮窗 | Bottom Sheet | 含抽屉、浮窗、近手浮窗；落地页 `containers/drawer` |
-| 提示条 | Snackbar | 现有 `snackbar.mdx`；若含 Banner 可再拆 |
-| 索引 | Index Bar | 通讯录式字母索引常见名 |
-| 滑动选择器 | Slider | 现有 `slider.mdx`；若指 Picker 滚轮可改为 Number Picker |
+| 索引条 | Index | 现有 `index-bar.mdx` |
 
 确认后的版本已用于：
 

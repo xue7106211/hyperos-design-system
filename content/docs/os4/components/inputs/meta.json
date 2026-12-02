@@ -2,11 +2,8 @@
   "title": "选择和输入",
   "pages": [
     "switch",
-    "radio",
     "checkbox",
     "text-field",
-    "date-time-picker",
-    "slider",
-    "image-picker"
+    "date-time-picker"
   ]
 }
