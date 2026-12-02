@@ -1,6 +1,251 @@
 ---
-title: 底部工具栏 Bottom Toolbar
-description: HyperOS 底部工具栏 Bottom Toolbar 规范
+title: 工具栏 ToolBar
+description: 承载当前页面、对象或选中内容相关的高频操作，不承担一级导航
 ---
 
-底部工具栏规范占位，内容待补充。
+## 一、概述
+
+工具栏位于页面内容之上，用于承载与当前页面、当前对象或当前选中内容相关的高频操作。它解决的是「对内容做什么」的问题，不承担一级导航切换，也不用于页面内容分区。
+
+## 二、核心原则
+
+- **上下文相关**：工具栏只服务当前页面、当前对象或当前选中内容，随场景变化而变化，不承担一级导航职责。
+- **任务导向**：围绕当前最关键的高频任务组织操作，优先直达「分享、编辑、删除、更多」等立即可执行的动作。
+- **可操作 & 限制**：直接展示少量高频操作，控制在 1–5 个。低频、复杂、难识别的操作收进「更多」，并保持状态清晰、反馈明确。
+
+## 三、组成
+
+工具栏由**工具项**、**工具项底板**和**遮罩**组成。
+
+![工具栏组成](/media/os4/components/navigation/bottom-toolbar/工具栏-组成.png)
+
+- **工具项**：必选。单个操作入口，包含热区、图标、文字和交互状态。数量为 1–5 个。
+- **工具项底板**：必选。承载所有工具项，区分内容层与操作层，保证图标、文案和状态反馈清晰可读。
+- **遮罩**：必选。由单色渐变蒙层构成，用于弱化底部内容干扰，同时强化控件层与内容层的空间关系。
+
+工具栏建议展示 1–5 个工具项。超过 5 个时，应按业务优先级保留核心操作，并将其余操作收进「更多」。工具项优先级从左到右递减，「更多」入口始终位于最右侧。
+
+### 更多入口
+
+- 「更多」只收纳低频或次级操作，不应承载最核心操作。
+- 更多面板中的操作顺序应延续工具栏优先级，并将破坏性操作与普通操作做视觉或分组区分。详见[菜单](/docs/os4/components/actions/menu)。
+- 操作数量动态变化时，应保持核心操作位置稳定，避免同一位置的语义频繁改变。
+
+![工具栏更多入口](/media/os4/components/navigation/bottom-toolbar/工具栏-更多.png)
+
+### 与系统导航区域的关系
+
+工具栏通常位于应用程序屏幕底部，此时需要避让系统导航条。
+
+![工具栏与系统导航](/media/os4/components/navigation/bottom-toolbar/工具栏-结构.png)
+
+- 系统导航条高度小于 24dp 时（控制杆，或没有系统导航条），工具栏距离屏幕底部 24dp。
+- 系统导航条高度大于或等于 24dp 时（虚拟键），工具栏距离系统导航条 4dp。
+
+## 四、交互
+
+### 交互行为规则
+
+点击工具项后执行对应操作，不改变当前页面的一级导航选中状态。
+
+![点击工具项](/media/os4/components/navigation/bottom-toolbar/工具栏-点击.png)
+
+对删除、移除等破坏性操作，应配合确认机制或撤销机制。不建议仅依赖工具栏点击即完成不可逆操作。
+
+![删除确认](/media/os4/components/navigation/bottom-toolbar/工具栏-删除.png)
+
+### 交互状态反馈
+
+![工具栏交互状态](/media/os4/components/navigation/bottom-toolbar/工具栏-交互状态.png)
+
+| 状态 | 视觉反馈 | 使用说明 |
+| --- | --- | --- |
+| 默认 | 图标和文字清晰可读，无额外强调背景 | 操作可用但未被触发 |
+| 悬停 | 工具项出现轻量背景反馈 | 适用于鼠标、触控板、手写笔等悬停输入 |
+| 按压 / 点击 | 背景加深至 10%，工具项视觉内缩 3dp，内容透明度降至 60%；深色模式下内容透明度约为 50% | 按压或点击时出现，松手后恢复或进入结果态 |
+| 禁用 | 图标和文字弱化，操作无反馈 | 操作当前不可用时使用，禁用原因由业务状态决定 |
+| 焦点 | 出现明确的焦点轮廓或焦点背景 | 用于被选中状态，需要与未选中区分 |
+
+## 五、视觉样式说明
+
+![工具栏构成](/media/os4/components/navigation/bottom-toolbar/工具栏-构成.png)
+
+工具栏在 OS4 之后更新为悬浮样式。它区别于以往平铺式工具栏，具备更丰富的视觉效果和更沉浸的体验。
+
+### 悬浮控件
+
+![工具栏悬浮材质](/media/os4/components/navigation/bottom-toolbar/工具栏-悬浮材质.png)
+
+工具栏底板支持三种材质类型，应根据不同机型适配：
+
+- **纯色背景（无材质）**：单一颜色，默认为白色，用于中低端机型或用户手动关闭高级材质的场景。
+- **模糊混色背景**：根据下方内容动态取色并模糊，用于高端机型或用户手动打开高级材质的场景。
+- **柔光玻璃背景（OS4.0.1 计划支持）**：具备更强的层次感与通透感，用于强调材质层次的页面。
+
+无论使用哪种材质，工具项底板的识别性优先级最高：应保证图标与背景之间有足够对比度，且底板容器边缘清晰可辨。
+
+### 渐变遮罩
+
+遮罩顶部建议高于底部内容 20dp，用于弱化内容干扰并形成自然渐隐。遮罩颜色需与页面背景保持一致，避免工具栏区域出现明显断层。
+
+![工具栏遮罩高度](/media/os4/components/navigation/bottom-toolbar/工具栏-遮罩1.png)
+
+依据页面背景和内容使用不同遮罩：
+
+- **灰色背景**：页面背景为纯色 `#F3F3F3`、内容以文字为主时，使用灰色遮罩，例如笔记。
+- **白色背景**：页面背景为纯色 `#FFFFFF`、内容以文字为主时，使用白色遮罩，例如文件管理。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/bottom-toolbar/工具栏-遮罩2.png',
+      alt: '灰色背景上的工具栏遮罩',
+      caption: '灰色背景',
+    },
+    {
+      src: '/media/os4/components/navigation/bottom-toolbar/工具栏-遮罩3.png',
+      alt: '白色背景上的工具栏遮罩',
+      caption: '白色背景',
+    },
+  ]}
+/>
+
+### 视觉规格
+
+#### 色彩
+
+![工具栏颜色](/media/os4/components/navigation/bottom-toolbar/工具栏-颜色.png)
+
+| 元素 | Token |
+| --- | --- |
+| 文案 / 图标 | `text/default/miuix_color_text_primary_enable` |
+| 背景底色 | `Base/Popup_Light` |
+
+![工具栏交互颜色](/media/os4/components/navigation/bottom-toolbar/工具栏-交互颜色.png)
+
+| 状态 | Token |
+| --- | --- |
+| 悬停 | `fill/status/miuix_color_fill_status_hover` |
+| 按压 | 背景：`fill/status/miuix_color_fill_status_pressed`；文案：`text/default/miuix_color_text_tertiary-enabled` |
+| 禁用 | `miuix_color_bg_layout_white_page` |
+| 焦点 | `fill/status/miuix_color_fill_status_selected` |
+
+#### 尺寸
+
+高度由胶囊型容器承载，随内容变化。为适应大字体和多语言，高度不是定值，而是由工具栏内各模块累加。
+
+![工具栏高度](/media/os4/components/navigation/bottom-toolbar/工具栏-高度.png)
+
+宽度与工具项数量相关。
+
+- 工具项为 2 个或 3 个时，每个工具项固定宽度 88dp，再累加形成总宽度。容器宽度小于 300dp 时，工具项数量不超过 3 个。
+- 工具项为 1 个时，固定宽度 100dp。数量大于或等于 4 个时，总宽度最大为 344dp。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/bottom-toolbar/工具栏-宽度-2-3.png',
+      alt: '2 个或 3 个工具项的宽度',
+      caption: '2–3 个',
+    },
+    {
+      src: '/media/os4/components/navigation/bottom-toolbar/工具栏-宽度-4-5.png',
+      alt: '1 个、4 个或 5 个工具项的宽度',
+      caption: '1 个与 4–5 个',
+    },
+  ]}
+/>
+
+#### 间距
+
+![工具项内间距](/media/os4/components/navigation/bottom-toolbar/工具栏-间距1.png)
+
+| 项目 | 规格 |
+| --- | --- |
+| 文案左右间距 | 最小 10dp |
+| 文字与图标之间 | 0 |
+| 文案和图标整体与选中背景的上下边距 | 6dp |
+
+工具项与工具项之间相叠 10dp。
+
+![工具项之间间距](/media/os4/components/navigation/bottom-toolbar/工具栏-间距2.png)
+
+焦点工具项与底板之间间距为 3dp。
+
+![焦点与底板间距](/media/os4/components/navigation/bottom-toolbar/工具栏-间距3.png)
+
+#### 圆角
+
+单排展示时，外底板、选中背景和按压态均为全圆角。
+
+![单排全圆角](/media/os4/components/navigation/bottom-toolbar/工具栏-圆角1.png)
+
+文案超长允许折行、呈双排时，圆角大小固定，内外圆角呈同心圆。
+
+![双排同心圆角](/media/os4/components/navigation/bottom-toolbar/工具栏-圆角2.png)
+
+| 位置 | 圆角 |
+| --- | --- |
+| 外底板 | 28dp |
+| 焦点背景 | 25dp |
+| 按压态 | 22dp |
+
+#### 工具项图标
+
+工具项图标建议使用 **HyperOS Symbols VF**。它可像系统字体一样调整样式，与文字保持视觉一致，并支持点击反馈。已有图标可在[图标库](/icons)中查询。
+
+![工具项图标](/media/os4/components/navigation/bottom-toolbar/工具栏-选项图标.png)
+
+| 项目 | 规格 |
+| --- | --- |
+| 图标性质 | 线形图标 |
+| 图标大小 | 28×28dp |
+| 图标字体 | HyperOS Symbols VF，21 号字，Medium |
+
+#### 工具项文案
+
+![工具项文案](/media/os4/components/navigation/bottom-toolbar/工具栏-选项文案.png)
+
+| 项目 | 规格 |
+| --- | --- |
+| 文案高度 | 16dp |
+| 文案字体 | MiSans，11 号字，Medium |
+
+## 六、多端适配
+
+工具栏在不同设备上的位置不同。
+
+### 手机
+
+- **竖屏**：屏幕底部。
+- **横屏**：顶部标题栏右侧。
+
+![手机工具栏位置](/media/os4/components/navigation/bottom-toolbar/工具栏-适配1.png)
+
+### Q18
+
+均位于屏幕底部。
+
+![Q18 工具栏位置](/media/os4/components/navigation/bottom-toolbar/工具栏-适配2.png)
+
+### 折叠屏
+
+外屏与手机一致：竖屏在屏幕底部，横屏在顶部标题栏右侧。内屏均位于屏幕底部。
+
+![折叠屏工具栏位置](/media/os4/components/navigation/bottom-toolbar/工具栏-适配3.png)
+
+### 平板
+
+- **竖屏**：屏幕底部。
+- **横屏**：顶部标题栏右侧。
+
+![平板工具栏位置](/media/os4/components/navigation/bottom-toolbar/工具栏-适配4.png)
+
+## 七、多语言
+
+- 多语言文案应优先保持短文字。
+- 翻译后文字过长时，应优先精简文案或改词。
+- 遇到较长文字时，采用自适应内容，保证左右内边距不小于 10dp，并向横向扩展以完整展示。
+- 超长文案一行无法展示时，可折行。折行后左右内边距仍不小于 10dp，圆角保持 20dp。
+
+![工具栏多语言](/media/os4/components/navigation/bottom-toolbar/工具栏-多语言.png)

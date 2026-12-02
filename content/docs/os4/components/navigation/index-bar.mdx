@@ -1,6 +1,60 @@
 ---
-title: 索引 Index Bar
-description: HyperOS 索引 Index Bar 规范
+title: 索引条 Index
+description: 在长列表和分组列表中通过锚点快速定位并跳转到目标内容
 ---
 
-索引条规范占位，内容待补充。
+## 一、概述
+
+索引条用于长列表、分组列表、通讯录、城市选择等场景，帮助用户通过锚点快速定位并跳转到目标内容。
+
+## 二、核心原则
+
+- **高效**：解决快速定位问题，不承担筛选、编辑、批量操作等职责。
+- **反馈清晰**：点击、按压和拖动时要有明确反馈，当前索引项应一眼可识别。
+- **适配性**：贴近内容边缘布局，兼顾大字号、分屏等场景，避免遮挡和误触。
+
+## 三、组成
+
+索引条由**索引项列表**、**当前索引项**和**内容区域**组成。
+
+![索引条组成](/media/os4/components/navigation/index-bar/索引-组成.png)
+
+- **索引项列表**：展示所有可操作的索引项，由字母或数字构成，悬浮在列表内容之上。可依据容器大小展示全部内容或缩略内容。
+- **当前索引项**：用户在索引项列表上滑动时出现，支持点击，帮助用户确认位置。
+- **内容区域**：跟随索引项操作变化内容显示。
+
+## 四、交互
+
+点击、按下或拖动索引列表时，当前索引项高亮并对应放大，内容区域同步滚动至对应索引项。松手后，索引项列表回到常态，放大提示自动消失，仅保留高亮。
+
+![索引条交互](/media/os4/components/navigation/index-bar/索引-交互1.png)
+
+## 五、视觉规范
+
+### 颜色
+
+![索引条颜色](/media/os4/components/navigation/index-bar/索引-颜色.png)
+
+| 元素 | Token |
+| --- | --- |
+| 索引项列表 | `text/default/miuix_color_text_quaternary-enabled` |
+| 索引高亮 | `text/brand/miuix_color_text_orand_enable` |
+| 背景 | `fill/default/miuix_color_fill_primary-enable` |
+
+### 布局
+
+索引条通常在界面中纵向居中、靠右对齐。应用中一般先扣除标题栏、标签栏、底部工具栏和底导航占用的高度，再将索引条在剩余内容区域内上下居中，右侧预留 16dp。
+
+![索引条布局](/media/os4/components/navigation/index-bar/索引-布局1.png)
+
+### 热区
+
+![索引条热区](/media/os4/components/navigation/index-bar/image.png)
+
+操作区热区为 21×519dp。高度会随内容变化。
+
+## 六、适配
+
+索引条的适配主要受纵向空间影响。空间足够时展示「全显索引」。展示空间小于索引条高度时，展示「半显索引」。
+
+![索引条全显与半显](/media/os4/components/navigation/index-bar/索引-适配.png)

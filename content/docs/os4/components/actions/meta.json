@@ -3,7 +3,6 @@
   "pages": [
     "button",
     "floating-action-button",
-    "menu",
-    "near-hand-menu"
+    "menu"
   ]
 }
