@@ -1,4 +1,4 @@
-import { defaultDocsRoute, defaultFigmaUrl } from '@/lib/shared';
+import { defaultDocsRoute, defaultFigmaUrl, docsEntryRoute } from '@/lib/shared';
 
 /**
  * HyperOS 首页文案（形式仍沿用 TypoTab 布局）。
@@ -8,14 +8,14 @@ import { defaultDocsRoute, defaultFigmaUrl } from '@/lib/shared';
 
 export const typoHero = {
   badge: 'HyperOS 4 规范已上线',
-  badgeHref: defaultDocsRoute,
+  badgeHref: docsEntryRoute,
   /** 两行展示：品牌名+版本同行，副标另起一行 */
   titleLine1: 'Xiaomi HyperOS 4',
   titleLine2: '生命感美学',
   subtitle:
     '在 HyperOS4 中，我们希望能营造一个有温度的数字空间，为你提供更自然、生动、精致的生命感新体验。',
   cta: '浏览设计规范',
-  ctaHref: defaultDocsRoute,
+  ctaHref: docsEntryRoute,
   /** 静图封面（LCP / reduced-motion） */
   demoPoster: '/home/hero-devices-poster.jpg',
   demoVideoMp4: '/home/hero-devices.mp4',
@@ -131,7 +131,7 @@ export const typoPricing = {
       period: '当前版本',
       note: 'HyperOS 4 为默认文档版本，OS5 即将开放。',
       cta: '进入文档',
-      ctaHref: defaultDocsRoute,
+      ctaHref: docsEntryRoute,
       color: '#0095FF',
       features: ['通用设计标准', '控件与组件', '人机交互与系统能力'],
       badge: null as string | null,

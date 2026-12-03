@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { BookOpen, Palette } from 'lucide-react';
 import { HyperOSLogo } from '@/components/HyperOSLogo';
 import { HalftoneBloom } from '@/components/home/HalftoneBloom';
-import { defaultDocsRoute } from '@/lib/shared';
+import { defaultDocsRoute, docsEntryRoute } from '@/lib/shared';
 
 function Reveal({ index, children }: { index: number; children: ReactNode }) {
   return (
@@ -43,7 +43,7 @@ export function HomeHero() {
           <Reveal index={5}>探索</Reveal>{' '}
           <Reveal index={6}>我们的</Reveal>{' '}
           <Reveal index={7}>
-            <Link href={defaultDocsRoute} className="home-link inline">
+            <Link href={docsEntryRoute} className="home-link inline">
               <BookOpen
                 aria-hidden
                 strokeWidth={1.75}

@@ -15,12 +15,12 @@ const config = {
     return [
       {
         source: '/docs',
-        destination: '/docs/os4',
+        destination: '/docs/os4/components/navigation/top-app-bar',
         permanent: false,
       },
       {
         source: '/docs/os5',
-        destination: '/docs/os4',
+        destination: '/docs/os4/components/navigation/top-app-bar',
         permanent: false,
       },
       {
@@ -202,6 +202,21 @@ const config = {
       {
         source: '/docs/os4/components/inputs/image-picker',
         destination: '/docs/os4/components/inputs/switch',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/inputs/checkbox',
+        destination: '/docs/os4/components/inputs/switch',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components/inputs/text-field',
+        destination: '/docs/os4/components/inputs/switch',
+        permanent: true,
+      },
+      {
+        source: '/docs/os4/components',
+        destination: '/docs/os4/components/navigation/top-app-bar',
         permanent: true,
       },
       {

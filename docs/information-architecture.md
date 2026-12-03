@@ -13,7 +13,7 @@
 - **系统能力独立**：搜索、编辑、加载等系统特性与原子组件分离。
 - **人机交互独立**：硬件、手势、键鼠等输入方式单独成章。
 - **OS 版本分层**：HyperOS 4 / 5 作为顶层 Tab；各版本下复用同一套一级目录。
-- **一级目录必有 Index**：每个一级模块以 `index` 作为总览页。
+- **一级目录的模块总览**：控件与组件不再单列总览；其余一级模块仍以 `index` 作为总览页。
 - **设计资源独立入口**：站外资产与插件聚合在 `/resources`（非 docs 侧栏），与规范文档分流。
 
 ---
@@ -117,14 +117,14 @@ Fumadocs MDX 按文件路径生成 URL。根级 `content/docs/meta.json` 注册 
 
 | 请求路径 | 目标 |
 |----------|------|
-| `/docs` | `/docs/os4`（临时） |
+| `/docs` | `/docs/os4/components/navigation/top-app-bar`（临时） |
 | `/docs/os5`、`/docs/os5/*` | `/docs/os4`（临时，待 OS5 发布） |
 | `/docs/foundations/*` 等旧无前缀路径 | 映射到新 `os4` 对应页（永久 301） |
 | `/docs/os4/foundations/*`、`patterns/*` | 映射到 `general` / `system` 等 |
 | `/docs/os4/resources/design-tokens` 等**旧** Resources 子页 | Token / 设计模式入口；**不含**现 `/icons` |
 | `/docs/os4/resources/icons`、`/docs/os4/icons`、`general/icons`、`foundations/iconography` | `/icons` |
 
-Sidebar 通过各目录 `meta.json` 控制顺序与分组。
+Sidebar 通过各目录 `meta.json` 控制顺序与分组。OS4 侧栏暂不展示人机交互标准、设计模式、系统特性与能力标准、多端设备标准（目录数据保留，直接访问原 URL 可达）。
 
 ---
 
@@ -165,7 +165,7 @@ Sidebar 通过各目录 `meta.json` 控制顺序与分组。
 
 ### 4.4 模块 Index
 
-每个一级目录的 `index.mdx` 提供该模块总览与子章节链接。
+除控件与组件外，每个一级目录的 `index.mdx` 提供该模块总览与子章节链接。
 
 ### 4.5 设计资源中心（`/resources`）
 
@@ -209,4 +209,4 @@ Sidebar 通过各目录 `meta.json` 控制顺序与分组。
 | 3 | `/icons` | 验证 IconGallery 独立页 |
 | 4 | `/docs/os4/components/actions/button` | 验证完整组件规范页（配图 + frontmatter / Figma 跳转） |
 | 5 | `/docs/os4/general` | 一级模块 Index |
-| 6 | `/docs/os4/components` | 组件总览 |
+| 6 | `/docs/os4/components/navigation/top-app-bar` | 控件与组件入口（组件总览已移除） |

@@ -2,8 +2,6 @@
   "title": "选择和输入",
   "pages": [
     "switch",
-    "checkbox",
-    "text-field",
     "date-time-picker"
   ]
 }
