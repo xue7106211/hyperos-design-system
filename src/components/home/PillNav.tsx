@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
 import { cn } from '@/lib/cn';
-import { defaultDocsRoute } from '@/lib/shared';
+import { docsEntryRoute } from '@/lib/shared';
 
 /**
  * 首页顶部胶囊导航条目。
@@ -12,7 +12,7 @@ import { defaultDocsRoute } from '@/lib/shared';
  */
 const links = [
   { href: '/', label: '概览' },
-  { href: defaultDocsRoute, label: '设计指南' },
+  { href: docsEntryRoute, label: '设计指南' },
   { href: '/resources', label: '设计资源' },
 ] as const;
 

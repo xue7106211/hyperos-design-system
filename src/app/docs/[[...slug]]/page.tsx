@@ -1,3 +1,4 @@
+import { HiddenSidebarFooter } from '@/components/docs/HiddenSidebarSections';
 import { TinaDocsPageContent } from '@/components/tina/TinaDocsPageContent';
 import { FigmaJumpButton } from '@/components/docs/FigmaJumpButton';
 import {
@@ -84,7 +85,11 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     ) : undefined;
 
   const pageContent = (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage
+      toc={page.data.toc}
+      full={page.data.full}
+      slots={{ footer: HiddenSidebarFooter }}
+    >
       <DocFancybox>
         <TinaDocsPageContent
           pagePath={page.path}

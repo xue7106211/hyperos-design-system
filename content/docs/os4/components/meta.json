@@ -1,4 +1,4 @@
 {
   "title": "控件与组件",
-  "pages": ["index", "navigation", "actions", "inputs", "containers", "display"]
+  "pages": ["navigation", "actions", "inputs", "containers", "display"]
 }

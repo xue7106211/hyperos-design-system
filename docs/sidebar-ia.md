@@ -5,7 +5,7 @@
 > **来源**：HyperOS 设计系统全景图（经人工优化）  
 > **约束**：
 > - 保留现有站点 Index「HyperOS 4 Design System」
-> - **每个一级目录**（通用设计标准 / 控件与组件 / … / 多端设备标准）下必须有 `index` 作为该模块总览
+> - **一级目录的模块总览**：通用设计标准保留侧栏中的 `index`。控件与组件不再单列总览。人机交互标准、设计模式、系统特性与能力标准、多端设备标准仍在 `meta.json` 与正文中，OS4 侧栏渲染时跳过（见 `src/lib/hidden-sidebar-sections.ts`）
 > - 侧栏已按本列表落地；后续改动请同步 `content/docs/os4/**/meta.json`
 > - Landing「设计资源」入口 `/resources` **不属于** docs 侧栏；见 [information-architecture.md](./information-architecture.md)
 > - 「抽屉浮窗」的 Code 侧正文 `containers/drawer-code.mdx` **故意不进侧栏 / `meta.json`**（Design / Code 双模 pilot；机制见 [technical-design.md §5.4](./technical-design.md)），本对照表中不体现
@@ -28,7 +28,6 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
 │       ├── 无障碍设计
 │       └── 国际化设计
 ├── 控件与组件
-│   ├── Index                    # 模块总览
 │   ├── 导航搜索
 │   │   ├── 标题栏 Action Bar
 │   │   ├── 分段按钮 Segmented Button
@@ -42,12 +41,10 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
 │   │   └── 滚动条 Scroll bar
 │   ├── 菜单和操作
 │   │   ├── 按钮 Button
-│   │   ├── 行动操作按钮 Floating Action Button
+│   │   ├── 行动操作按钮 ActionSheet Button
 │   │   └── 菜单 Menu
 │   ├── 选择和输入
 │   │   ├── 开关 Switch
-│   │   ├── 多选 Checkbox
-│   │   ├── 输入框 Text Field
 │   │   └── 时间/日期选择器 Picker
 │   ├── 容器类
 │   │   ├── 对话框 Dialog
@@ -57,53 +54,9 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
 │   └── 展示类
 │       ├── 列表 List
 │       └── 新事件提示 Badge
-├── 人机交互标准
-│   ├── Index                    # 模块总览
-│   ├── 硬件按钮
-│   ├── 触控手势
-│   ├── 空间手势
-│   ├── 走焦与选择（用于遥控或无障碍）
-│   ├── 光标交互
-│   ├── 键盘设备
-│   ├── 鼠标设备
-│   ├── 触控板设备
-│   ├── 手写笔
-│   ├── 表冠
-│   └── 交互归一
-├── 设计模式
-│   ├── Index                    # 模块总览
-│   ├── 页面模式
-│   ├── 加载与刷新
-│   ├── 下载
-│   ├── 状态提示
-│   ├── 启动
-│   ├── 引导
-│   ├── 资源选择
-│   ├── 系统分享
-│   ├── 自升级
-│   ├── 系统能力衔接
-│   └── 数据图表化
-├── 系统特性与能力标准
-│   ├── Index                    # 模块总览
-│   ├── 搜索
-│   ├── 新建（增）
-│   ├── 编辑模式（选删改）
-│   ├── 滚动视图
-│   ├── 选择 picker（选）
-│   ├── 系统分享
-│   ├── 加载 Loading
-│   ├── 信息提示
-│   ├── 系统体验
-│   ├── 信息展示
-│   ├── 权限申请
-│   ├── 应用自升级（检查更新）
-│   └── 框选反馈
-└── 多端设备标准
-    ├── Index                    # 模块总览
-    ├── 设备特性发挥
-    ├── 设备互通 / 跨设备协同
-    └── 应用最佳实践
 ```
+
+人机交互标准、设计模式、系统特性与能力标准、多端设备标准仍登记在 `content/docs/os4/meta.json`，正文也保留。OS4 侧栏渲染时跳过这四项，直接打开原 URL 仍然可达。
 
 ---
 
@@ -122,7 +75,6 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
     - 无障碍设计
     - 国际化设计
 - 控件与组件
-  - Index（模块总览）
   - 导航搜索
     - 标题栏 Action Bar
     - 分段按钮 Segmented Button
@@ -136,12 +88,10 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
     - 滚动条 Scroll bar
   - 菜单和操作
     - 按钮 Button
-    - 行动操作按钮 Floating Action Button
+    - 行动操作按钮 ActionSheet Button
     - 菜单 Menu
   - 选择和输入
     - 开关 Switch
-    - 多选 Checkbox
-    - 输入框 Text Field
     - 时间/日期选择器 Picker
   - 容器类
     - 对话框 Dialog
@@ -151,52 +101,8 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
   - 展示类
     - 列表 List
     - 新事件提示 Badge
-- 人机交互标准
-  - Index（模块总览）
-  - 硬件按钮
-  - 触控手势
-  - 空间手势
-  - 走焦与选择（用于遥控或无障碍）
-  - 光标交互
-  - 键盘设备
-  - 鼠标设备
-  - 触控板设备
-  - 手写笔
-  - 表冠
-  - 交互归一
-- 设计模式
-  - Index（模块总览）
-  - 页面模式
-  - 加载与刷新
-  - 下载
-  - 状态提示
-  - 启动
-  - 引导
-  - 资源选择
-  - 系统分享
-  - 自升级
-  - 系统能力衔接
-  - 数据图表化
-- 系统特性与能力标准
-  - Index（模块总览）
-  - 搜索
-  - 新建（增）
-  - 编辑模式（选删改）
-  - 滚动视图
-  - 选择 picker（选）
-  - 系统分享
-  - 加载 Loading
-  - 信息提示
-  - 系统体验
-  - 信息展示
-  - 权限申请
-  - 应用自升级（检查更新）
-  - 框选反馈
-- 多端设备标准
-  - Index（模块总览）
-  - 设备特性发挥
-  - 设备互通 / 跨设备协同
-  - 应用最佳实践
+
+以下四项目录仍在目录数据里，OS4 侧栏不展示（文件保留，URL 仍可直达）：人机交互标准、设计模式、系统特性与能力标准、多端设备标准。
 
 ---
 
@@ -222,7 +128,7 @@ HyperOS 4 Design System          # 站点 Index（保留现有 /docs/os4）
 | 中文 | 英文（草案） | 依据 |
 |------|-------------|------|
 | 标题栏 | Action Bar | 现有 `top-app-bar.mdx` |
-| 行动操作按钮 | Floating Action Button | 现有 `floating-action-button.mdx` |
+| 行动操作按钮 | ActionSheet Button | 现有 `floating-action-button.mdx`；规范正文为 ActionSheet，不是悬浮按钮 |
 | 抽屉浮窗 | Bottom Sheet | 含抽屉、浮窗、近手浮窗；落地页 `containers/drawer` |
 | 索引条 | Index | 现有 `index-bar.mdx` |
 

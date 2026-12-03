@@ -33,6 +33,10 @@ export const defaultDocsVersion: DocsVersionId = 'os4';
 
 export const defaultDocsRoute = `${docsRoute}/${defaultDocsVersion}`;
 
+/** 进入文档站时的默认页：侧栏展开到导航搜索，并落在标题栏 */
+export const docsEntryRoute =
+  `${defaultDocsRoute}/components/navigation/top-app-bar`;
+
 export const gitConfig = {
   host: 'https://git.n.xiaomi.com',
   user: 'xueyifei1',
