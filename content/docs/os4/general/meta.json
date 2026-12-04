@@ -5,9 +5,9 @@
     "philosophy",
     "principles",
     "design-token",
-    "layout",
-    "motion",
-    "copywriting",
-    "inclusive"
+    "!layout",
+    "!motion",
+    "!copywriting",
+    "!inclusive"
   ]
 }
