@@ -397,14 +397,14 @@ export default defineConfig({ mdxOptions: {} });
 
 设计规范与工程接入说明受众不同（设计 vs 客户端），但描述的是同一个组件。V1 的做法是：**一个 URL、两份 MDX、页内切换**，而不是拆成侧栏里两个平级页面。
 
-当前为 **pilot，仅「抽屉浮窗 Bottom Sheet」一页生效**，未推广到其他组件。
+当前按命名约定生效：Design 页旁存在同目录 `{页面}-code.mdx` 时，该页出现 Design / Code 切换。已接入「抽屉浮窗」与「标题栏」。
 
 **内容约定**
 
 | 角色 | 文件 | 是否进 `meta.json` |
 |------|------|-------------------|
-| Design（默认模式） | `content/docs/os4/components/containers/drawer.mdx` | 是（侧栏「容器类」） |
-| Code（切换后） | `content/docs/os4/components/containers/drawer-code.mdx` | **否**（不进侧栏） |
+| Design（默认模式） | 例如 `drawer.mdx`、`navigation/top-app-bar.mdx` | 是 |
+| Code（切换后） | 同目录 `drawer-code.mdx`、`top-app-bar-code.mdx` | **否**（不进侧栏） |
 
 Code 侧文档写成一份**独立的普通 MDX**（自带 frontmatter，`platforms: [android]`），由页面在服务端用 `source.getPage()` 直接取用并渲染进同一路由，因此可正常使用 `SpecImageGrid`、`PlatformCodeBlock` 等全部 MDX 组件。
 
@@ -412,7 +412,7 @@ Code 侧文档写成一份**独立的普通 MDX**（自带 frontmatter，`platfo
 
 | 文件 | 职责 |
 |------|------|
-| `src/app/docs/[[...slug]]/page.tsx` | `isDesignCodePilotPage()` 判定 + `DRAWER_CODE_SLUG` 取 Code 页 → 作为 `codePanel` 下传 |
+| `src/app/docs/[[...slug]]/page.tsx` | `codeCompanionSlug()` 按 `{slug}-code` 取 Code 页 → 作为 `codePanel` 下传 |
 | `src/components/docs/DocsDesignCodePilot.tsx` | `DocsModeProvider`（mode state）、`DocsModeShell`（切正文）、`DocsModeToolbarSwitch`、`CodeModeTocPortal` |
 | `src/components/docs/DocsModeSwitch.tsx` | 无状态 segmented control（`role="tablist"`） |
 | `src/components/tina/TinaDocsPageContent.tsx` | `DocBodySlot`：有 `codePanel` 时走 `DocsModeShell`，否则走普通 `DocsBody` |
@@ -432,11 +432,11 @@ Fumadocs 的 TOC 是 React 托管节点，带 scroll-spy 与进度条。Code 模
 
 **已知限制**
 
-- Code 页虽不在侧栏，但仍会被 `generateStaticParams()` 静态生成、可直达 `/docs/os4/components/containers/drawer-code`，也会进 Orama 索引与 `llms-full.txt`（Ask AI 可能引用到这个「隐藏」URL）。
+- Code 页虽不在侧栏，但仍会被 `generateStaticParams()` 静态生成、可直达（如 `/docs/os4/components/containers/drawer-code`），也会进 Orama 索引与 `llms-full.txt`（Ask AI 可能引用到这个「隐藏」URL）。
 - 双模页在 Tina Visual Editing 下正文点击编辑失效：`DocBodySlot` 走 `DocsModeShell` 分支时不传 `data-tina-field`（title / description / 维护人仍可编辑）。
 - 模式为组件内 state，不落 URL / storage：刷新与分享都回到 Design。
 
-**若要推广到更多组件**，最小改动是三处：把 `isDesignCodePilotPage()` 的硬编码 slug 与 `DRAWER_CODE_SLUG` 换成约定（如 frontmatter 增加 `codeDoc` 字段或 `*-code.mdx` 命名约定）、决定 Code 页是否排除出搜索索引、补上 Tina 正文编辑绑定。
+**再接入一个组件**时，在同目录新增 `{页面}-code.mdx`，不要写入 `meta.json`。仍未做的是：把 Code 页排除出搜索索引，以及双模页的 Tina 正文编辑绑定。
 
 ---
 
