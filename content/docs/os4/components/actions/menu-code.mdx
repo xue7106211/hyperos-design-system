@@ -1,0 +1,56 @@
+---
+title: 菜单 · 代码
+description: ContextMenu 工程接入说明——长按弹出与菜单项点击
+status: stable
+platforms: [android]
+---
+
+## 简介
+
+为一个 View 注册的上下文弹窗，长按该 View 显示弹窗。
+
+![ContextMenu](/media/os4/components/actions/menu/code/context-menu.jpeg)
+
+## 使用方法
+
+初始化 Context Menu：
+
+```java
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    setContentView(R.layout.context_menu_activity);
+
+    View view = findViewById(R.id.invoker);
+    registerForContextMenu(view);
+    view.setOnCreateContextMenuListener(new View.OnCreateContextMenuListener() {
+        @Override
+        public void onCreateContextMenu(ContextMenu menu, View view, ContextMenu.ContextMenuInfo menuInfo) {
+            mContextMenu = menu;
+            menu.add(0, R.id.multiple_choice, Menu.CATEGORY_SYSTEM, "multiple choice");
+            menu.add(0, R.id.menu1, 0, "Context Menu 1");
+            menu.add(0, R.id.menu2, 0, "Context Menu 2");
+            menu.add(0, R.id.menu3, 0, "Context Menu 3");
+        }
+    });
+}
+```
+
+设置 Context Menu 点击事件：
+
+```java
+@Override
+public boolean onContextItemSelected(MenuItem item) {
+    switch (item.getItemId()) {
+        case R.id.multiple_choice:
+            Toast.makeText(this, "multiple choice is selected!", Toast.LENGTH_SHORT).show();
+            break;
+        case R.id.menu1:
+        case R.id.menu2:
+        case R.id.menu3:
+            Toast.makeText(this, item.getTitle(), Toast.LENGTH_SHORT).show();
+        default:
+    }
+    return true;
+}
+```

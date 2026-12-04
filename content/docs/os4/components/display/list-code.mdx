@@ -1,0 +1,202 @@
+---
+title: 列表 · 代码
+description: MultiChoicePreference 工程接入说明——多选列表、卡片分组与取值
+status: stable
+platforms: [android]
+---
+
+## 简介
+
+多选类型 Preference 样式效果如下。白色卡片化背景需要 OS2.0 及其以上的 ROM 方可生效。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/display/list/code/grouped.jpg',
+      alt: '分组卡片化',
+      caption: '分组卡片化',
+    },
+    {
+      src: '/media/os4/components/display/list/code/same-group.jpg',
+      alt: '同组卡片化',
+      caption: '同组卡片化',
+    },
+  ]}
+/>
+
+卡片化形态有两种：分组卡片化（左图）和同组卡片化（右图）。OS2.0 及以上默认是同组卡片化（右图）。控制属性是 `app:cardGroupEnabled`，默认为 `true`：配置为 `true` 显示右图，配置为 `false` 显示左图。
+
+## 布局
+
+Preference 的 layout 布局结构详情如下：
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/*
+ * Copyright (C) 2024, Xiaomi Inc. All rights reserved.
+ */
+-->
+<!-- Layout for a Preference in a PreferenceActivity. The
+     Preference is able to place a specific widget for its particular
+     type in the "widget_frame" layout. -->
+<miuix.flexible.view.HyperCellLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:background="?attr/preferenceItemBackground"
+    android:minHeight="@dimen/miuix_preference_item_min_height"
+    app:template="preference"
+    android:clipChildren="false"
+    android:gravity="center_vertical">
+
+    <ImageView
+        android:id="@android:id/icon"
+        app:area_id="@id/area_head"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="@dimen/preference_icon_minWidth"
+        android:layout_gravity="center"
+        android:adjustViewBounds="true"
+        android:gravity="center"
+        android:scaleType="center" />
+
+    <TextView
+        android:id="@android:id/title"
+        app:area_id="@id/area_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fadingEdge="horizontal"
+        android:textAlignment="viewStart"
+        android:textAppearance="@style/Miuix.AppCompat.TextAppearance.PreferenceList.Checkable" />
+
+    <TextView
+        android:id="@android:id/summary"
+        app:area_id="@id/area_content"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:textAlignment="viewStart"
+        android:textAppearance="@style/Miuix.AppCompat.TextAppearance.List.Secondary.Preference.Checkable" />
+
+    <!-- Preference should place its actual preference_layout widget here. -->
+    <LinearLayout
+        android:id="@android:id/widget_frame"
+        app:area_id="@id/area_end"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:gravity="center"
+        android:minWidth="@dimen/miuix_preference_widget_width"
+        android:orientation="vertical" />
+
+    <!-- arrow right -->
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@id/arrow_right"
+        app:area_id="@id/area_end2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|end"
+        android:gravity="center"
+        app:srcCompat="@drawable/miuix_appcompat_intent_arrow_right" />
+</miuix.flexible.view.HyperCellLayout>
+```
+
+Preference 右侧 widget 布局详情如下：
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/*
+ * Copyright (C) 2024, Xiaomi Inc. All rights reserved.
+ */
+-->
+<!-- Layout used by CheckBoxPreference for the checkbox style. This is inflated
+     inside android.R.layout.preference. -->
+<androidx.appcompat.widget.AppCompatCheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/checkbox"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:focusable="false"
+    android:clickable="false"
+    android:layout_gravity="center"
+    android:button="?android:attr/listChoiceIndicatorMultiple" />
+```
+
+## 使用
+
+多选 Preference 的使用方式有两种。一种是直接使用 `MultiChoicePreferenceCategory` 控件，并配置对应属性指定显示的内容，例如在 xml 中的使用方式如下所示：
+
+```xml
+<miuix.preference.MultiChoicePreferenceCategory
+    app:cardGroupEnabled="false"
+    app:summaries="@array/summaries_list_preference"
+    android:entries="@array/entries_list_preference"
+    android:entryValues="@array/entryvalues_list_preference"
+    android:key="MultiChoicePreference2" />
+```
+
+`app:cardGroupEnabled` 用于控制分组显示还是同组显示。配置为 `true` 显示同组卡片化（右图），配置为 `false` 显示分组卡片化（左图），默认为 `true`。若需要动态配置，调用 `MultiChoicePreferenceCategory.enableCardGroup()` 即可。
+
+在 `MultiChoicePreference` 中配置主标题内容采用 `android:entries` 属性。配置的内容可指向一个 array 数组数据，也可通过 `MultiChoicePreferenceCategory.setEntries()` 方法指定。
+
+若业务侧需要指定类似 Preference summary 简介的内容，则使用 `app:summaries` 属性。该属性目前仅支持静态配置，不提供动态配置的接口。
+
+每个 Item 选项的实际 value 值使用 `android:entryValues` 进行配置。若需要动态配置，调用 `MultiChoicePreferenceCategory.setEntryValues()` 即可。
+
+当用户点击选中某些选项后，通过监听 click 事件，再调用 `MultiChoicePreferenceCategory.getValues()` 获取选中的 value：
+
+```java
+MultiChoicePreferenceCategory multiChoicePreferenceCategory = findPreference("MultiChoicePreference2");
+multiChoicePreferenceCategory.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+    @Override
+    public boolean onPreferenceClick(@NonNull Preference preference) {
+        // 通过 getValues() 方法获取选中选项的 value 数值
+        Set<String> values = multiChoicePreferenceCategory.getValues();
+        return false;
+    }
+});
+```
+
+以上是直接采用 `MultiChoicePreferenceCategory` 的多选实现方式。另一种方式使用 `MultiChoicePreferenceCategory` 与 `MultiChoicePreference` 组合：
+
+```xml
+<miuix.preference.MultiChoicePreferenceCategory
+    android:entries="@array/entries_list_preference"
+    android:entryValues="@array/entryvalues_list_preference"
+    android:key="MultiChoicePreference2">
+
+    <miuix.preference.MultiChoicePreference
+        android:title="多选列表1"
+        android:summary="summary1"
+        android:value="value1" />
+
+    <miuix.preference.MultiChoicePreference
+        android:title="多选列表2"
+        android:summary="summary2"
+        android:value="value2" />
+
+    <miuix.preference.MultiChoicePreference
+        android:title="多选列表3"
+        app:summary="summary3"
+        android:value="value3" />
+
+</miuix.preference.MultiChoicePreferenceCategory>
+```
+
+采用这种方式配置每个选项的内容更为清晰。配置 title 使用 `android:title`，配置 summary 使用 `android:summary`。
+
+该方式可以在 `MultiChoicePreferenceCategory` 中通过 `android:entries` 和 `android:entryValues` 指定选项内容，同时也可以通过 `MultiChoicePreference` 的 `android:value` 指定选项内容。其中前 3 个选项通过 `MultiChoicePreference` 指定，另外 3 个选项通过 `MultiChoicePreferenceCategory` 指定。
+
+![组合指定选项](/media/os4/components/display/list/code/mixed.jpg)
+
+若在组合使用的过程中，需要仅通过嵌套的 `MultiChoicePreference` 指定选项 Item 的内容，则 `MultiChoicePreferenceCategory` 中的 `android:entries` 和 `android:entryValues` 仍需要配置，不能不配置。可以配置为一个空数组。
+
+## 常见问题
+
+**Q1**：使用 `MultiChoicePreferenceCategory` 与 `MultiChoicePreference` 的组合实现方式时，当没有为 `MultiChoicePreferenceCategory` 配置 `android:entries` 和 `android:entryValues` 属性时，会发生抛异常。什么原因，怎么解决？
+
+**A1**：因为当前内部逻辑首先会优先读取 entries 和 entryValues 属性中的数值生成选项数据，因此若没有进行配置则直接抛出异常。若使用到了 `MultiChoicePreferenceCategory` 就一定要配置 `android:entries` 和 `android:entryValues` 属性。若不想通过这两个属性指定选项，则只需要配置一个对应的空数组即可，但不能不配置或者不指定。

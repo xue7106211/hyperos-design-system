@@ -1,0 +1,308 @@
+---
+title: 导航栏 · 代码
+description: BottomNavigator 工程接入说明——布局样式、Badge、材质与版本
+status: stable
+platforms: [android]
+maintainer: 冯晓洁
+maintainerOpenId: ou_e169312827003a3ed35a373b94e87452
+---
+
+## 概述
+
+BottomNavigator 是 MIUIX 底部导航栏组件，继承自 FrameLayout，实现 BlurableWidget 接口。支持多种布局样式、浮动指示器（Overlay）拖拽切换、深浅色主题、高级材质（模糊/玻璃）、Badge 小红点、动态更新图标文字、运营异化资源位等。
+
+- 模块坐标：`miuix.bottomnavigation:bottomnavigation`
+- 当前版本：`4.0.0-alpha34`
+- 最低 SDK：与项目一致
+
+## 视图层级结构
+
+```text
+BottomNavigator (FrameLayout)
+├── FrameLayout (container)
+│   ├── OverlayView (浮动指示器，绘制选中项背景)
+│   └── LinearLayout (itemContainer)
+│       ├── [LeadingView] (可选，index=0)
+│       ├── NavigationItem View (vertical: icon 28dp + title 11sp)
+│       ├── NavigationItem View ...
+│       └── ...
+└── [CustomView] (可选，通过 setCustomView 添加)
+```
+
+**Item 布局变体**：
+
+| 类型 | 布局文件 | 说明 |
+| --- | --- | --- |
+| `TYPE_DEFAULT`（0） | `bottom_navigator_item.xml` | 图标 + 文字（垂直） |
+| `TYPE_ICON_ONLY`（1） | `bottom_navigator_item_icon_only.xml` | 仅图标 |
+| `TYPE_HORIZONTAL`（2） | `bottom_navigator_item_horizontal.xml` | 图标 + 文字（水平） |
+| `TYPE_TEXT_ONLY`（3） | `bottom_navigator_item_text_only.xml` | 仅文字 |
+
+## 尺寸规范
+
+| 参数 | 值 | 说明 |
+| --- | --- | --- |
+| Item 标准宽度 | 88dp | 默认 item 宽度 |
+| Item 水平宽度 | 105dp | `TYPE_HORIZONTAL` 时 |
+| 图标尺寸 | 28×28dp | `navigation_icon` |
+| 文字大小 | 11sp / 12sp | item 内 / style 定义 |
+| Item 上下 margin | 6dp | item 布局内 |
+| Item 水平 padding | 10dp | item 布局内 |
+| Container 水平 margin | 24dp | container 到屏幕边距 |
+| Container 垂直 margin | 20dp | container 上边距 |
+| CustomView 与 container 间距 | 12dp | 居中模式下 |
+| 双行 title 阈值 | 68dp（底部）/ 48dp（顶部） | 触发双行判断 |
+| 宽屏阈值 | 440dp | 超过后限制 container 最大 374dp |
+| Overlay 圆角 | 默认值见 OverlayConfig | 可自定义 |
+| Overlay 垂直偏移 | 3dp | OverlayManager 中定义 |
+| CustomView 双行缩放 | containerHeight × 2/3 | 最小 56dp |
+
+## 模块结构
+
+```text
+library/bottomnavigation/
+├── build.gradle
+├── proguard-rules.pro
+├── consumer-rules.pro
+└── src/main/
+    ├── AndroidManifest.xml
+    ├── java/miuix/bottomnavigation/
+    │   ├── BottomNavigator.java           # 主控件，公共 API 入口
+    │   ├── BottomNavigatorAnimHelper.java # 动画逻辑
+    │   ├── BottomNavigatorLayoutHelper.java # 布局计算
+    │   ├── CustomViewManager.java         # CustomView 布局管理
+    │   ├── NavigationItem.java            # 导航项数据模型
+    │   ├── NavigationItemViewHelper.java  # Item View 创建与更新
+    │   ├── OverlayConfig.java             # 浮动指示器配置
+    │   ├── OverlayManager.java            # 浮动指示器管理
+    │   ├── OverlayView.java               # 浮动指示器绘制与拖拽
+    │   └── ActionBarListenerHelper.java   # ActionBar 联动监听
+    └── res/
+        ├── color/                         # item 文字/图标颜色 selector
+        ├── drawable/                      # 背景、图标 drawable
+        ├── layout/                        # 4 种 item 布局
+        └── values/                        # attrs、colors、styles
+```
+
+## 依赖关系
+
+| 依赖 | 类型 | 说明 |
+| --- | --- | --- |
+| `:folme` | api | 动画引擎 |
+| `:core` | api | 基础工具（dp2px、BlurUtils 等） |
+| `:theme` | api | 主题系统 |
+| `:graphics` | api | 图形工具 |
+| `:transition` | api | 过渡动画 |
+| `androidx.appcompat` | api | AppCompat 支持 |
+| `androidx.viewpager2` | compileOnly | ViewPager2 联动（可选） |
+
+## 接入
+
+### 仓库配置
+
+```groovy
+maven { url 'https://pkgs.d.xiaomi.net:443/artifactory/maven-release-virtual/' }
+maven { url 'https://pkgs.d.xiaomi.net:443/artifactory/maven-snapshot-virtual/' }
+```
+
+### 依赖坐标
+
+```groovy
+dependencies {
+    // Release（推荐业务接入）
+    implementation 'miuix.bottomnavigation:bottomnavigation:4.0.0-alpha34'
+    // 或 Snapshot（内测版）
+    implementation 'miuix.bottomnavigation:bottomnavigation:4.0.0-SNAPSHOT'
+}
+```
+
+### 传递依赖
+
+api 自动带入：`miuix.folme` / `miuix.core` / `miuix.theme` / `miuix.graphics` / `miuix.transition` / `miuix.appcompat`（alpha29+，Badge 依赖） / `androidx.appcompat`。
+
+需业务方自行引入：`androidx.viewpager2:viewpager2`（仅使用 ViewPager2 联动时）。
+
+### 版本对齐
+
+当前推荐版本：**4.0.0-alpha32**。
+
+## 公共 API
+
+### BottomNavigator
+
+**导航项管理**
+
+| 方法 | 说明 |
+| --- | --- |
+| `addNavigationItem(NavigationItem item)` | 添加导航项 |
+| `addNavigationItem(NavigationItem item, int position)` | 在指定位置添加 |
+| `addNavigationItems(List items)` | 批量添加 |
+| `setSelectedItem(int index)` | 设置选中项（带 overlay 动画） |
+| `setSelectedItem(int index, boolean animate)` | 设置选中项，`animate=false` 时无动画（alpha29+） |
+| `getSelectedItem()` | 获取选中项索引 |
+| `getItemView(int index)` | 获取指定位置的 item View |
+
+**外观与布局**
+
+| 方法 | 说明 |
+| --- | --- |
+| `setLayoutStyle(int)` | 设置布局样式 |
+| `setTitleVisible(boolean)` | 标题可见性（带动画） |
+| `setBackgroundColor(int)` | 背景色 |
+| `setGradientBackground(boolean)` | 渐变背景 |
+| `setColorMode(int)` | 颜色模式：0=跟随 / 1=浅色 / 2=深色 / 3=材质混色 |
+| `getColorMode()` | 获取颜色模式 |
+
+**自定义视图**
+
+| 方法 | 说明 |
+| --- | --- |
+| `setCustomView(View, boolean atEdge)` | 设置自定义视图 |
+| `switchCustomView(View, boolean atEdge)` | 切换（带动画） |
+| `hideCustomView()` / `showCustomView()` | 显隐 |
+
+**Badge 小红点（alpha29+）**
+
+| 方法 | 说明 |
+| --- | --- |
+| `showBadge(int index)` | 纯红点（默认 8dp） |
+| `showBadge(int index, BadgeConfig config)` | 纯红点指定尺寸 |
+| `showBadge(int index, int number)` | 数字红点（≥100 显示 99+） |
+| `showBadge(int index, int number, BadgeConfig config)` | 数字红点指定展开模式 |
+| `showBadge(int index, String text)` | 文字红点（左下角直角） |
+| `showBadge(int index, String text, BadgeConfig config)` | 文字红点指定展开模式 |
+| `showBadge(int index, BadgeDrawable badge)` | 自定义 BadgeDrawable |
+| `removeBadge(int index)` | 移除 badge |
+| `getBadge(int index)` | 获取 BadgeDrawable |
+
+**动态更新图标文字（alpha29+）**
+
+| 方法 | 说明 |
+| --- | --- |
+| `updateNavigationItem(int index, Drawable icon, String title)` | 替换 tab 图标/文字，带配方 B 缩放显隐动画 |
+
+**模糊材质**
+
+| 方法 | 说明 |
+| --- | --- |
+| `setAdvancedMaterialEnabled(boolean)` | 启用高级材质 |
+| `setMaterial(MaterialDayNightConfig)` | 设置材质配置 |
+
+**监听器**
+
+| 接口 | 说明 |
+| --- | --- |
+| `OnNavigationItemSelectedListener` | 选中回调 |
+| `OnNavigationItemReselectedListener` | 重复选中回调 |
+
+### NavigationItem
+
+| 常量 | 值 | 说明 |
+| --- | --- | --- |
+| `TYPE_DEFAULT` | 0 | 图标 + 文字 |
+| `TYPE_ICON_ONLY` | 1 | 仅图标 |
+| `TYPE_HORIZONTAL` | 2 | 水平排列 |
+| `TYPE_TEXT_ONLY` | 3 | 仅文字 |
+| `TYPE_PROMOTION` | 4 | 运营异化资源位（alpha29+）：44×44dp 居中大图标，无文字 |
+
+| 方法 | 说明 |
+| --- | --- |
+| `NavigationItem(String, Drawable)` | 构造（默认类型） |
+| `NavigationItem(String, Drawable, int type)` | 构造（指定类型） |
+| `getTitle()` / `setTitle(String)` | 标题 |
+| `getIcon()` / `setIcon(Drawable)` | 图标 |
+| `isSelectable()` / `setSelectable(boolean)` | 是否可选中（alpha29+）：false 时点击不切换 tab、overlay 拖动跳过、松手回弹到之前选中项 |
+| `getIconContentDescription()` / `setIconContentDescription(CharSequence)` | 无障碍描述 |
+
+### OverlayConfig / OverlayView
+
+浮动指示器配置与视图，支持 Builder 模式构建和 Folme 弹簧动画拖拽切换。
+
+## XML 属性
+
+| 属性 | 说明 |
+| --- | --- |
+| `app:colorMode` | 颜色模式 |
+| `app:miuix_navigator_backgroundColor` | 背景色 |
+| `app:miuix_navigator_layoutStyle` | 布局样式 |
+| `app:miuix_navigator_initialSelectedIndex` | 初始选中索引 |
+| `app:miuix_navigator_gradientBackground` | 渐变背景遮罩 |
+
+## 使用示例
+
+### 基本用法
+
+```xml
+<miuix.bottomnavigation.BottomNavigator
+    android:id="@+id/bottom_navigator"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom" />
+```
+
+```java
+BottomNavigator navigator = findViewById(R.id.bottom_navigator);
+navigator.addNavigationItem(new NavigationItem("首页", homeIcon));
+navigator.addNavigationItem(new NavigationItem("发现", discoverIcon));
+navigator.addNavigationItem(new NavigationItem("我的", profileIcon));
+```
+
+### Badge 小红点（alpha29+）
+
+```java
+navigator.showBadge(0);                    // 纯红点
+navigator.showBadge(1, 5);                 // 数字红点
+navigator.showBadge(2, "新品");             // 文字红点
+BadgeDrawable badge = new BadgeDrawable(context,
+        BadgeDrawable.GRAVITY_END_TOP, BadgeDrawable.BadgeConfig.EXPAND_OUTSIDE, "VIP");
+badge.setGradientColors(new int[]{0xFFFFD700, 0xFF8B4513});
+navigator.showBadge(3, badge);             // 渐变背景
+navigator.removeBadge(0);                  // 移除
+```
+
+### 动态更新图标文字（alpha29+）
+
+```java
+navigator.updateNavigationItem(0, newIcon, "推荐"); // 带配方 B 缩放显隐动画
+```
+
+### 运营异化资源位（alpha29+）
+
+```java
+NavigationItem promotion = new NavigationItem("", promotionIcon, NavigationItem.TYPE_PROMOTION);
+navigator.addNavigationItem(promotion, 2);
+// 44×44dp 居中图标、点击不切换 tab、overlay 拖动跳过、无按压缩放
+```
+
+## 仓库与示例
+
+- 仓库地址：[gerrit.pt.mioffice.cn/miui/sdk/libraries/miuix](https://gerrit.pt.mioffice.cn/miui/sdk/libraries/miuix)
+- 模块路径：`library/bottomnavigation/`
+- Demo APK：[miuix-daily-build](https://git.n.xiaomi.com/miuix-developer/miuix-daily-build)
+
+## 变更日志
+
+| 发布版本 | 日期 | 变更内容 | 关联单号 |
+| --- | --- | --- | --- |
+| 4.0.0-alpha32 | 2026-10-13 | [Feature] BadgeDrawable 新增 setExtraSpace 自定义侵入距离 API | [+10519714](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10519714) |
+| 4.0.0-alpha32 | 2026-10-13 | [Feature] 文字红点默认侵入距离改为 12dp | [+10519949](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10519949) |
+| 4.0.0-alpha32 | 2026-10-13 | [Feature] BadgeDrawable 新增 setTextPadding 自定义边距 API | [+10521767](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10521767) |
+| 4.0.0-alpha32 | 2026-10-13 | [Feature] BottomNavigator 新增 showNumberBadge 互部定制数字红点 API | [+10521875](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10521875) |
+| 4.0.0-alpha32 | 2026-10-13 | [Feature] Badge 无障碍播报按类型区分，新增 setBadgeAccessibilityDescription 自定义播报 API | [+10525223](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10525223) |
+| 4.0.0-alpha31 | 2026-09-18 | [Feature] 新增 setSelectedItem(index, animate) 无动画选中 | [+10066482](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10066482) |
+| 4.0.0-alpha31 | 2026-09-18 | [Feature] 新增动态更新图标文字 API（配方 B 动画） | [+10010788](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10010788) |
+| 4.0.0-alpha31 | 2026-09-18 | [Feature] TYPE_PROMOTION 运营位 + selectable + 交互隔离 | [+10198130](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10198130) [+10210459](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10210459) [+10223448](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10223448) |
+| 4.0.0-alpha31 | 2026-09-18 | [Feature] Badge 小红点完整 API（showBadge / removeBadge / getBadge） | [+10065555](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10065555) [+10081023](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10081023) [+10137090](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10137090) |
+| 4.0.0-alpha31 | 2026-09-18 | [Bugfix] 底部遮挡距离调整为 4dp | [+10229667](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10229667) |
+| 4.0.0-alpha31 | 2026-09-18 | [Bugfix] 大字体判断改用 getFontLevel | [+10321161](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10321161) |
+| 4.0.0-alpha31 | 2026-09-18 | [Bugfix] Q18 翻转后底导未避让导航键 | [+10321392](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10321392) |
+| 4.0.0-alpha31 | 2026-09-18 | [Bugfix] RTL ActionBar tab 纯红点显示两个 | [+10289115](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10289115) |
+| 4.0.0-alpha31 | 2026-09-01 | 修复维语小窗 page 切换底导抖动 | [+10039750](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/10039750) |
+| 4.0.0-alpha27 | 2026-08-25 | 高级材质风格变化监听 | [+9947432](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/9947432) |
+| 4.0.0-alpha25 | 2026-08-19 | colorMode 资源默认值修复 | [+9872336](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/9872336) |
+| 4.0.0-alpha21 | 2026-07-17 | 新增 colorMode XML 属性和资源配置 | [+9407499](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/9407499) |
+| 4.0.0-alpha17 | 2026-06-29 | switchCustomView 缩放切换动画 | [+9177884](https://gerrit.pt.mioffice.cn/c/miui/sdk/libraries/miuix/+/9177884) |
+
+## 已知问题
+
+暂无

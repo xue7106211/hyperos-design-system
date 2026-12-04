@@ -1,0 +1,329 @@
+---
+title: 新事件提示 · 代码
+description: Badge 工程接入说明——普通小红点、数字小红点、ActionBar 与页面重建
+status: stable
+platforms: [android]
+---
+
+本能力仅支持 MIUIX 3.2 及之后的版本。
+
+## 一、什么是小红点？
+
+小红点，即事件提示，是移动应用中常见的一种**视觉提示元素**，用于告诉用户**有新事件、通知、未读消息等需要注意的内容**，但不直接打断当前操作。
+
+![桌面上的小红点](/media/os4/components/display/badge/code/overview.png)
+
+**桌面场景**见上图。
+
+**设置首页**
+
+![设置首页中的小红点](/media/os4/components/display/badge/code/settings.png)
+
+**设置 — 二级页 — 蓝牙设置**
+
+![蓝牙设置中的小红点](/media/os4/components/display/badge/code/bluetooth.png)
+
+## 二、新版小红点与旧版有什么不同？
+
+| 旧版 | 新版 | 业务是否需要关心 |
+| --- | --- | --- |
+| 样式单一 | **支持多种样式**，包括：小尺寸样式、中等尺寸样式、大尺寸样式 | 是 |
+| 旧版显示位置规范 | **新版显示位置规范** | 否 |
+| 不支持数字 | **支持数字** | 是 |
+
+## 三、新版小红点有哪些种类？
+
+1. 普通小红点（无数字）
+   1. 小尺寸（`SIZE_SMALL`）
+   2. 中等尺寸（`SIZE_MEDIUM`）
+   3. 大尺寸（`SIZE_LARGE`）
+2. 数字小红点
+   1. 向外扩展（`EXPAND_OUTSIDE`）
+   2. 向内扩展（`EXPAND_INSIDE`）
+
+MIUIX 3.2 设计规范建议：
+
+- 用在 ActionBar 小图标场景的业务，使用 small 尺寸的普通小红点，或向外扩展型数字小红点。
+- 用在桌面应用大图标场景的业务，使用 large 尺寸的普通小红点，或向内扩展型数字小红点。
+
+也可以根据本业务内的规范，决定使用哪一类小红点。
+
+## 四、业务如何接入不同的小红点？
+
+创建小红点对象时，会调用 MIUIX `BadgeDrawable` 的构造方法。有多个重载，但都会调用：
+
+```java
+public BadgeDrawable(
+    Context context,    // 上下文
+    int gravity,        // 显示位置（左上/右上/左下/右下），可省略，默认右上角
+    BadgeConfig config, // 定制小红点的种类
+    int value           // 小红点上的数字
+);
+```
+
+通过第三个参数 `config` 选择小红点的类型。这个参数的类型为 `BadgeConfig`，是 `BadgeDrawable` 内部的枚举：
+
+```java
+public enum BadgeConfig {
+    SIZE_SMALL,      // small 尺寸的普通小红点
+    SIZE_MEDIUM,     // medium 尺寸的普通小红点
+    SIZE_LARGE,      // large 尺寸的普通小红点
+    EXPAND_INSIDE,   // 向内扩展的数字小红点
+    EXPAND_OUTSIDE   // 向外扩展的数字小红点
+}
+```
+
+例如，选用 large 尺寸的普通小红点：
+
+```java
+BadgeDrawable largeBadge =
+        new BadgeDrawable(context, BadgeDrawable.BadgeConfig.SIZE_LARGE);
+```
+
+其余类型的写法类似。
+
+## 五、业务如何接入普通小红点？
+
+创建普通小红点对象：
+
+```java
+// 创建 small 尺寸普通小红点（第 2 个参数可以省略）
+BadgeDrawable smallBadge =
+        new BadgeDrawable(this, BadgeDrawable.BadgeConfig.SIZE_SMALL);
+// 创建 medium 尺寸普通小红点
+BadgeDrawable mediumBadge =
+        new BadgeDrawable(this, BadgeDrawable.BadgeConfig.SIZE_MEDIUM);
+// 创建 large 尺寸普通小红点
+BadgeDrawable largeBadge =
+        new BadgeDrawable(this, BadgeDrawable.BadgeConfig.SIZE_LARGE);
+```
+
+显示小红点。以 small 尺寸为例，`view` 表示希望小红点显示在哪一个视图上：
+
+```java
+smallBadge.attachBadgeDrawable(view);
+```
+
+清除小红点。以 small 尺寸为例，`view` 表示希望清除哪一个视图的小红点：
+
+```java
+smallBadge.detachBadgeDrawable(view);
+```
+
+上面的 `BadgeConfig` 决定了小红点的样式以及是否带数字，切忌混用：
+
+```java
+public enum BadgeConfig {
+    SIZE_SMALL, SIZE_MEDIUM, SIZE_LARGE, // 普通小红点
+    EXPAND_INSIDE, EXPAND_OUTSIDE        // 数字小红点
+}
+```
+
+## 六、业务如何接入数字小红点？
+
+数字小红点仅支持显示 1～99 的整数。其余场景，比如设置 `value = -1` 或 `value = 100`，均显示 `99+`。
+
+创建数字小红点对象：
+
+```java
+// 创建向外扩展的数字小红点
+BadgeDrawable expandOutsideBadge =
+        new BadgeDrawable(this, BadgeDrawable.BadgeConfig.EXPAND_OUTSIDE);
+// 创建向内扩展的数字小红点
+BadgeDrawable expandInsideBadge =
+        new BadgeDrawable(this, BadgeDrawable.BadgeConfig.EXPAND_INSIDE);
+```
+
+显示数字小红点。以 `expandOutsideBadge` 为例，`99` 表示希望小红点显示的数字，`view` 表示希望小红点显示在哪一个视图上：
+
+```java
+expandOutsideBadge.updateValueOnBadge(99, view);
+```
+
+清除数字小红点。以 `expandOutsideBadge` 为例，`view` 表示希望清除哪一个视图的小红点：
+
+```java
+expandOutsideBadge.detachBadgeDrawable(view);
+```
+
+## 七、业务如何适配页面重建场景？
+
+错误的适配方式：
+
+```java
+public class BadgeActivity extends AppCompatActivity {
+
+    // ...
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("showBadge", showBadge);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (showBadge) {
+            mBadge.attachBadgeDrawable(mView);
+        }
+    }
+}
+```
+
+显示小红点需要调用 `attachBadgeDrawable`。这个接口的底层实现是在 View 的 Overlay 上添加一个 Drawable，这个过程和 View 绘制流程是异步执行的。上面的代码在 attach 的时候 `mView` 还没有绘制完毕，会导致小红点显示的位置错误。正确的适配方式是 `post` 执行，等待 view 绘制完毕再添加：
+
+```java
+public class BadgeActivity extends AppCompatActivity {
+
+    private final Runnable mAttachBadgeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            // attach 前建议先 detach
+            mBadge.detachBadgeDrawable(mDeleteIcon1);
+            mBadge.attachBadgeDrawable(mDeleteIcon1);
+        }
+    };
+
+    // ...
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("showBadge", showBadge);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        if (showBadge) {
+            mView.post(mAttachBadgeRunnable);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // 释放 Runnable
+        if (mBadge != null) {
+            mBadge.removeCallbacks(mAttachBadgeRunnable);
+        }
+    }
+}
+```
+
+## 八、特殊场景 1：ActionBar
+
+如何在 ActionBar 的右侧 Menu 图标上显示小红点？
+
+显示普通小红点：
+
+```java
+mActionBar.addBadgeOnItemView(R.id.action_end0);
+// 参数为 Menu 图标的 id
+
+mActionBar.addBadgeOnMoreButton();
+// 在更多按钮上显示普通小红点
+```
+
+显示数字小红点：
+
+```java
+mActionBar.addBadgeWithValueOnItemView(R.id.action_end0, value);
+// 参数 1 为 Menu 图标的 id，参数 2 为希望小红点显示的数字（int）
+
+mActionBar.addBadgeWithValueOnMoreButton(value);
+// 在更多按钮上显示数字小红点
+```
+
+移除小红点（不区分普通小红点 / 数字小红点）：
+
+```java
+mActionBar.clearBadgeOnItemView(R.id.action_end0);
+// 参数为 Menu 图标的 id
+
+mActionBar.clearBadgeOnMoreButton();
+// 在更多按钮上移除小红点
+```
+
+页面重建场景的适配：
+
+```java
+@Override
+public void onSaveInstanceState(@NonNull Bundle outState) {
+    super.onSaveInstanceState(outState);
+    outState.putInt("number", mNumber);
+}
+
+@Override
+public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
+    super.onViewStateRestored(savedInstanceState);
+    if (savedInstanceState != null) {
+        mNumber = savedInstanceState.getInt("number");
+        if (mNumber > 0) {
+            // 一定要 post 执行，否则没有效果
+            mActionBar.getActionBarView().post(() ->
+                    mActionBar.addNumberBadgeOnItemView(R.id.action_end2, mNumber));
+        }
+    }
+}
+```
+
+## 九、特殊场景 2：无锚点 View 场景
+
+什么是无锚点 View 场景？之前的接入方法都需要锚点 View（参数位置传入 View anchor），然后将小红点 attach 到 anchor 上。有些业务场景在小红点显示的位置没有 anchor，通过之前的接入方法无法接入。
+
+这种场景使用 MIUIX 控件 `BadgeView`。
+
+```xml
+<miuix.appcompat.widget.BadgeView
+    android:id="@+id/badge_view_has_number"
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:layout_gravity="center_vertical"
+    android:layout_marginStart="160dp"
+    app:hasNumber="true"
+    app:badgeNumber="10" />
+```
+
+`app:hasNumber` 表示小红点是否带数字。`true` 为带数字的小红点，`false` 为普通小红点，不设置则默认为 `false`。
+
+`app:badgeNumber` 表示小红点的初始数字。上面的示例设置为了 10，不设置则默认为 0。
+
+普通小红点：
+
+```java
+BadgeView badgeView = findViewById(R.id.badge_view);
+// 显示
+badgeView.show();
+// 隐藏
+badgeView.hide();
+```
+
+带数字小红点：
+
+```java
+BadgeView badgeView = findViewById(R.id.badge_view);
+// 设置数字，然后显示（数字小红点不要调用 show）
+badgeView.setNumber(10);
+// 隐藏
+badgeView.hide();
+```
+
+`BadgeView` 场景有一定的特殊性：
+
+1. `BadgeView` 的显示和隐藏是有动效的，其他场景没有。
+2. 面向页面重建场景，`BadgeView` 的保存和恢复，业务无需关心，MIUIX 已适配好；其他场景需要业务自己适配。
+
+## 十、更加详细的接入示例
+
+仓库：[miuix](https://gerrit.pt.mioffice.cn/admin/repos/miui/sdk/libraries/miuix,general)
+
+安装 miuix samples，`master` 分支，查看相关 demo 及其实现方式：
+
+1. Activity 场景：`Samples -> Widget -> BadgeDrawableActivityDemo`
+2. Fragment 场景：`Samples -> Widget -> BadgeDrawableFragmentDemo`
+3. ActionBar 小图标场景
+   - 普通小红点：`Samples -> App -> ActionBar -> EndActionMenu -> EndActionMenuActivity`
+   - 数字小红点：`Samples -> Widget -> BadgeDrawableActionBarFragmentDemo`
+4. BadgeView 场景：`Samples -> Widget -> BadgeViewDemo`

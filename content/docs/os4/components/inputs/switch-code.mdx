@@ -1,0 +1,51 @@
+---
+title: 开关 · 代码
+description: SlidingButton 工程接入说明——样式属性、布局与选中回调
+platforms: [android]
+maintainer: 薛一飞
+maintainerOpenId: ou_cd8297ba73b43960fcbc8821d2c714fd
+---
+
+## 简介
+
+展示一个 button，可以拖拽白色小圆圈或者点击它来改变 button 的状态。
+
+生效属性：
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/inputs/switch/code/style-attrs.png',
+      alt: 'Widget.SlidingButton 样式属性',
+      caption: 'Widget.SlidingButton 样式属性',
+    },
+    {
+      src: '/media/os4/components/inputs/switch/code/states.png',
+      alt: '开关的关闭、开启与禁用状态',
+      caption: '关闭、开启与禁用',
+    },
+  ]}
+/>
+
+## 使用方法
+
+```xml
+<miuix.slidingwidget.widget.SlidingButton
+    android:id="@+id/test_slidingButton"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content" />
+```
+
+```java
+SlidingButton slidingButton = findViewById(R.id.test_slidingButton);
+slidingButton.setOnPerformCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+    @Override
+    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+        // 选中改变时需要进行处理的逻辑
+    }
+});
+```
+
+## API
+
+[SlidingButton](https://mi.feishu.cn/wiki/QAT7wqRfDiq6JokgUw3cjFYmnGh)
