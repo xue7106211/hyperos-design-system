@@ -1,0 +1,201 @@
+---
+title: 搜索栏 · 代码
+description: SearchActionMode 工程接入说明——锚点、结果视图与输入监听
+platforms: [android]
+---
+
+## 什么是 SearchActionMode
+
+搜索模式不是一种新控件，而是业务 Activity 继承自 MIUIX 的 `AppCompatActivity`，或者使用 Fragment 时，默认带的一种 ActionMode 能力。使用 MIUIX SearchActionMode 时请务必保证 ActionBar 存在。只能使用 MIUIX 的主题，例如 `Theme.DayNight`，不能使用 `Theme.DayNight.NoTitle`。
+
+## SearchActionMode 结构
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/search-bar/code/structure-1.png',
+      alt: '刚唤起搜索模式，输入区与展示区',
+      caption: '刚唤起',
+    },
+    {
+      src: '/media/os4/components/navigation/search-bar/code/structure-2.png',
+      alt: '输入关键字后展示搜索结果',
+      caption: '展示结果',
+    },
+  ]}
+/>
+
+搜索模式主要包含两块区域：输入区域和展示区域（上图中标注的 1 与 2）。
+
+左图是刚唤起 SearchActionMode 时的效果，右图是输入搜索关键字后展示结果的效果。
+
+使用时关注两点：监听输入框数据并触发业务查询，以及把查询结果放在展示区域。
+
+## 常规使用
+
+### 布局中定义 AnchorView
+
+大多业务场景使用 MIUIX 提供的输入框布局作为 AnchorView，嵌到页面布局中。`@layout/miuix_appcompat_search_stub` 是 MIUIX 默认提供的布局。
+
+```xml
+<include
+    android:id="@+id/search_input_view"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    layout="@layout/miuix_appcompat_search_stub" />
+```
+
+![搜索输入框锚点](/media/os4/components/navigation/search-bar/code/anchor.jpg)
+
+### 定义 SearchActionMode.Callback
+
+SearchActionMode 由 ActionMode 拉起。显示配置和逻辑定制都交给 `startActionMode(callback)` 过程中的 callback。
+
+```java
+private class SearchActionModeCallback implements SearchActionMode.Callback {
+
+    @Override
+    public boolean onCreateActionMode(ActionMode actionMode, Menu menu) {
+        // 这里缓存所需要的 searchActionMode 对象
+        mSearchActionMode = actionMode;
+
+        SearchActionMode searchActionMode = (SearchActionMode) actionMode;
+        // 获取 searchActionMode 输入框进行相关设置
+        searchActionMode.getSearchInput().setHint(R.string.dialog_btn_text_optimize);
+        // 若在显示搜索模式的动画过程中进行相应逻辑处理，可以添加动画监听
+        // searchActionMode.addAnimationListener();
+
+        // 为当前 searchActionMode 搜索模式指定锚点视图（AnchorView）
+        searchActionMode.setAnchorView(mAnchorView);
+        // 关联搜索结果视图
+        searchActionMode.setResultView(mSearchResultView);
+        // 创建时先将结果视图隐藏
+        // 防止刚进入 searchmode 的时候，searchResultView 没有 item，存在无障碍焦点
+        mSearchResultView.setVisibility(View.GONE);
+        // 为输入框添加文本监听
+        searchActionMode.getSearchInput().addTextChangedListener(mSearchTextWatcher);
+
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+        return false;
+    }
+
+    @Override
+    public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+        return false;
+    }
+
+    @Override
+    public void onDestroyActionMode(ActionMode actionMode) {
+        // 退出搜索模式后，将缓存的 searchActionMode 对象清空
+        mSearchActionMode = null;
+        SearchActionMode searchActionMode = (SearchActionMode) actionMode;
+        // 移除输入框中的文本监听器
+        searchActionMode.getSearchInput().removeTextChangedListener(mSearchTextWatcher);
+        // 由于已经将结果视图 mSearchResultView 添加到了页面内容区最上层
+        // 当退出搜索模式后，需要将其 GONE 掉
+        mSearchResultView.setVisibility(View.GONE);
+    }
+}
+```
+
+### 绑定搜索结果视图
+
+```java
+private void bindSearchResultView() {
+    if (mSearchResultView != null) {
+        // 获取得到当前页面的内容区。使用下面这个 id 的前提是
+        // 继承自 MIUIX 的 AppCompatActivity，或者使用的是 MIUIX 的 Fragment
+        ViewGroup pageContent = findViewById(R.id.content);
+        // 将结果视图添加到页面内容区最上层
+        pageContent.addView(mSearchResultView,
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+}
+```
+
+### 监听输入框文本
+
+```java
+private TextWatcher mSearchTextWatcher = new TextWatcher() {
+    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+    }
+
+    public void onTextChanged(CharSequence s, int start, int before, int count) {
+        String newText = null;
+        if (s != null) {
+            newText = s.toString();
+        }
+        if (TextUtils.isEmpty(newText)) {
+            // 当输入框没有内容时，直接隐藏结果视图
+            mSearchResultView.setVisibility(View.GONE);
+        } else {
+            // 否则显示结果视图
+            mSearchResultView.setVisibility(View.VISIBLE);
+            // 并根据搜索关键字查询搜索结果，更新结果视图
+            searchAndUpdateResultView(newText);
+        }
+    }
+
+    public void afterTextChanged(Editable s) {
+    }
+};
+```
+
+## 常见问题
+
+### 怎么更改输入区背景色
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/search-bar/code/input-bg-1.png',
+      alt: '输入区背景色标注',
+      caption: '框选区域为背景色',
+    },
+    {
+      src: '/media/os4/components/navigation/search-bar/code/input-bg-2.jpg',
+      alt: '输入区背景色效果',
+      caption: '背景色效果',
+    },
+  ]}
+/>
+
+在主题里面覆写 `searchActionModeInputBackground`，同时考虑 light 和 dark：
+
+```xml
+<item name="searchActionModeInputBackground">#ff0000</item>
+```
+
+### 怎么更改压黑遮罩颜色
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/search-bar/code/mask-1.png',
+      alt: '搜索压黑遮罩区域',
+      caption: '遮罩区域',
+    },
+    {
+      src: '/media/os4/components/navigation/search-bar/code/mask-2.png',
+      alt: '搜索压黑遮罩效果',
+      caption: '遮罩效果',
+    },
+  ]}
+/>
+
+在主题中覆写 `actionbarSearchMaskColor`，同时考虑 light 和 dark：
+
+```xml
+<item name="actionbarSearchMaskColor">#ffff00</item>
+```
+
+### 退出搜索模式时界面闪白
+
+参考 JIRA：[BUGOS2-529726](https://jira-phone.mioffice.cn/browse/BUGOS2-529726)。
+
+退出搜索模式时界面闪白，是 `actionbarSearchMaskColor` 的颜色没有和页面背景颜色一致导致的。请修改 `actionbarSearchMaskColor` 的配置。

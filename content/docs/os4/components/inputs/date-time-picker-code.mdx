@@ -1,0 +1,45 @@
+---
+title: 时间/日期选择器 · 代码
+description: DatePickerDialog 工程接入说明——日期回调、农历展示与振动
+platforms: [android]
+---
+
+## 简介
+
+展示一个日期选择对话框。
+
+![日期选择对话框](/media/os4/components/inputs/date-time-picker/code/overview.png)
+
+## 使用方法
+
+```java
+// 日期选择后的回调
+private DatePickerDialog.OnDateSetListener mOnDateSetListener = new DatePickerDialog.OnDateSetListener() {
+    @Override
+    public void onDateSet(DatePicker view, int year, int monthOfYear, int dayOfMonth) {
+        // 执行自己的业务逻辑
+    }
+};
+```
+
+注意：`monthOfYear` 返回的是 `0~11`。
+
+```java
+Calendar c = new Calendar();
+DatePickerDialog d = new DatePickerDialog(context, mOnDateSetListener,
+        c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH));
+d.setHapticFeedbackEnabled(true); // 是否开启振动
+d.setTitle("选择日期"); // 标题
+d.switchLunarState(true); // 日期是否以农历形式展示
+d.show();
+```
+
+不展示底部农历切换开关，使用如下代码即可。
+
+```java
+d.setLunarMode(false);
+```
+
+## API
+
+[DatePickerDialog](https://mi.feishu.cn/wiki/LwApwZl8IiAajOkSXdkcRKm8nib)

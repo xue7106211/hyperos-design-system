@@ -288,11 +288,12 @@ package-lock.json       # npm 锁文件
 - `maintainer`: 维护人显示名（可选）
 - `maintainerOpenId`: 飞书 `open_id`（`ou_` 前缀；可选，有值则可点开会话）
 
-### Design / Code 双模页（pilot，Agent 必读）
+### Design / Code 双模页（Agent 必读）
 
-**当前只有「抽屉浮窗」一页**开启：`components/containers/drawer.mdx`（Design）+ `drawer-code.mdx`（Code，**故意不进 `meta.json`**，由 `src/app/docs/[[...slug]]/page.tsx` 直取渲染）。
+Design 页旁若存在同名 `*-code.mdx`（**故意不进 `meta.json`**），`src/app/docs/[[...slug]]/page.tsx` 会把它当作 Code 面板。当前已接上的是「抽屉浮窗」`drawer-code.mdx`、「标题栏」`top-app-bar-code.mdx`、「按钮」`button-code.mdx`、「弹窗」`dialog-code.mdx`、「搜索栏」`search-bar-code.mdx`、「菜单」`menu-code.mdx`、「行动操作按钮」`floating-action-button-code.mdx`、「信息提示条」`noticebar-code.mdx`、「开关」`switch-code.mdx`、「索引条」`index-bar-code.mdx`、「列表」`list-code.mdx`、「时间/日期选择器」`date-time-picker-code.mdx`、「新事件提示」`badge-code.mdx`、「导航栏」`bottom-navigation-code.mdx`、「工具栏」`bottom-toolbar-code.mdx`、「标签栏」`tabs-code.mdx`、「分段控制按钮」`segmented-button-code.mdx`、「侧边导航栏」`side-navigation-code.mdx` 和「设备连接弹窗」`proximity-pairing-code.mdx`。
 
-- 判定在 `isDesignCodePilotPage()`，**硬编码 slug**；不要以为它是全站能力
+- 判定是命名约定，不是全站默认；没有伴生文件的页面不会出现切换
+- 直达 `*-code` URL 仍渲染那一份正文本身，不套 Design 页的切换
 - Code 模式 TOC 由 `CodeModeTocPortal` portal 挂到 `#nd-toc`，**不得改写 Design 原生 TOC 的 DOM**（会破坏 Fumadocs scroll-spy）；改 docs 页布局 / TOC 或升 Fumadocs 后需回归
 - 机制、已知限制与推广路径 → [docs/technical-design.md](docs/technical-design.md) §5.4
 

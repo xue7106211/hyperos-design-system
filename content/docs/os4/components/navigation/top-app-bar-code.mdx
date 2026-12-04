@@ -1,0 +1,1334 @@
+---
+title: 标题栏 · 代码
+description: ActionBar 工程接入说明——依赖、主题、菜单、Tab、ActionMode 与标题形态
+status: stable
+platforms: [android]
+maintainer: 吴晨
+maintainerOpenId: ou_2ffc54751262ccee1de1cb53442230f9
+---
+
+## 简介
+
+- ActionBar 是每个配置除 Theme.DayNight.NoTitle 外其他主题的 Activity 中自带的一个全局导航栏，其作用是标示应用程序以及用户所处的位置并提供相关操作。如下图所示，被框选出的区域就是在 Activity 中 ActionBar 的位置，在开发的过程中，可以对其进行指定菜单的添加和布局的设置，让其满足于开发需求，常见的几种使用形式如下图所示。
+
+![ActionBar 在 Activity 中的位置](/media/os4/components/navigation/top-app-bar/code/overview.png)
+
+- 如下图所示，ActionBar 主要分为三大区域，橙色标注的区域为操作菜单区域，在该区域中可进行自定义布局和添加操作菜单等操作；绿色标注的区域为 Activity 标题区域，在 miuix 中，默认情况下 Activity 中的标题内容读取自 AndroidManifest.xml 配置文件中，Activity 配置标签上 android:label 属性的数值，若未给 Activity 中配置 android:label 属性值，则默认标题为项目名称（即app_name）；若为 ActionBar 添加了 Tab，则会出现蓝色标注区域的内容。
+
+![操作区、标题区与 Tab 区](/media/os4/components/navigation/top-app-bar/code/regions.png)
+
+- 有时会使用 ActionBar 操作 splitActionBar ，其中 splitActionBar 也就是常见底部菜单栏，其效果如下图所示。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/split-menu-top.jpeg',
+      alt: '标题栏配合底部菜单',
+      caption: '标题栏配合底部菜单',
+    },
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/split-menu-bottom.jpeg',
+      alt: '底部菜单栏',
+      caption: '底部菜单栏',
+    },
+  ]}
+/>
+
+- 有时会触发进入 ActionMode 状态，让 ActionBar 与 splitActionBar 配合使用，具体效果如下图所示。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/action-mode-1.jpeg',
+      alt: '进入 ActionMode',
+      caption: '进入 ActionMode',
+    },
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/action-mode-2.jpeg',
+      alt: 'ActionMode 与底部菜单',
+      caption: 'ActionMode 与底部菜单',
+    },
+  ]}
+/>
+
+## 使用方法
+
+- 在 build.gradle 文件中的 dependencies 标签内引入 MIUIX 的相关依赖
+
+```groovy
+// ActionBar 包含在 appcompat 包下
+implementation 'miuix.appcompat:appcompat:2.0.0-alpha25'
+```
+
+- 引入相关依赖后，将项目的主题（在themes.xml文件中）配置为 miuix 的主题，如下所示，这里需要注意的一点是，若当前应用支持 DayNight 模式，那么不仅要在 value/themes.xml 中将主题更改为 miuix 的 Theme.DayNight 主题，也需要在 values-night/themes.xml 中也需要进行同样的主题配置修改。
+
+```xml
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 这里将 parent 指定为 miuix 的主题 Theme.DayNight -->
+    <style name="Theme.miuixActionBarDemo" parent="Theme.DayNight">
+       <!-- Customize your theme here. -->
+    </style>
+</resources>
+```
+
+- 做好上述准备后，让所创建的 Activity 继承自 miuix.appcompat.app.AppCompatActivity 类，在 onCreate 方法中通过 getAppCompatActionBar() 方法获取得到 miuix 中的 ActionBar。
+
+```java
+import miuix.appcompat.app.ActionBar;
+import miuix.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+   
+    private ActionBar actionBar;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        // 获取得到 ActionBar 
+        actionBar = getAppCompatActionBar();   
+        
+    }
+
+}
+```
+
+## 常见场景
+
+### 场景 1：ActionBar 相关的主题配置
+
+- 在某些业务场景下，发现导入依赖后还是无法使用 miuix 中的 ActionBar 效果，其原因是没有为应用配置 miuix 的主题，具体配置流程是在 AndroidManifest.xml 文件中，找到 application 标签，定位到 android:theme 指向的主题，主题一般会指向两个地方，分别是 res/values/themes.xml 和 res/values-night/themes.xml ，将两个文件中对应主题的 parent 指向改为 miuix 主题 Theme.DayNight ，如下所示，同时也可在指定的 Activity 中指定主题，将主题的 parent 改为如下样式即可，最后在 Activity 中继承自 miuix 包下的 AppCompatActivity 。
+
+```xml
+<style name="xxx.xxx.xxx" parent="Theme.DayNight">
+    
+</style>
+```
+
+- 通过上述的配置就可以使用 miuix 中的 ActionBar 了，通过配置上述主题后，页面默认是自带有 ActionBar 的。
+
+- 在某些场景下，若是不需要在页面中使用到 ActionBar，则进行如下主题的配置，则可在页面中取消 ActionBar，具体效果如下图所示，左侧是存在 ActionBar 的效果，右侧是不存在 ActionBar 的效果。参看：[主题和样式 Theme / Style](https://mi.feishu.cn/wiki/Qd2dwG7BZiXGLbkYjGTc6GGknLf) 
+
+```xml
+<style name="xxx.xxx.xxx" parent="Theme.DayNight.NoTitle">
+    
+</style>
+```
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/with-action-bar.jpeg',
+      alt: '保留 ActionBar',
+      caption: '保留 ActionBar',
+    },
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/without-action-bar.jpeg',
+      alt: '不显示 ActionBar',
+      caption: '不显示 ActionBar',
+    },
+  ]}
+/>
+
+### 场景 2：在页面右上角配置三个点操作菜单
+
+新接口文档：[【高密级】ActionBar右侧菜单使用说明](https://mi.feishu.cn/docx/SBW7dSAOOo3yjTxs4uRcrw02nOh) 
+
+- 页面右上角配置三点图标，点击后弹出操作菜单的效果如下图所示：
+
+![右上角三点菜单](/media/os4/components/navigation/top-app-bar/code/overflow-menu.png)
+
+- 若需要在页面右上角使用三点图标，首先需要在主题中配置如下配置项进行开启
+
+```xml
+<!--配置为 true 表示开启三点图标菜单-->
+<item name="immersionMenuEnabled">true</item>
+```
+
+- 其次需配置点击三点图标后的弹出菜单，其过程是在 res/ 目录下新建 menu 目录（若已存在则不新建），在 res/menu 目录下新建一个 immersion_menu.xml 文件（文件名任意），使用一个 item 标签代表一个菜单项，每个菜单项必须配置 id 属性和 title 属性，icon 图标属性根据需求而定，以上图效果为例，下面粘贴上图效果中 immersion_menu.xml 文件的内容。
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/flush_memory"
+        android:title="文件清理"
+        android:icon="@drawable/miuix_appcompat_action_button_delete_light"
+        />
+    <item android:id="@+id/add_favorite"
+        android:title="添加收藏"
+        android:icon="@drawable/miuix_appcompat_action_button_favorite_normal_light"
+        />
+    <item android:id="@+id/setting"
+        android:title="设置"
+        android:icon="@drawable/miuix_appcompat_action_button_setting_light"
+        />
+</menu>
+```
+
+- 接着将创建的 immersion_menu.xml 文件菜单项渲染到界面上，让三点图标被点击后弹出的窗口中出现操作菜单项，需要在 Activity 中重写 onCreateOptionsMenu 方法，将自定义的菜单项添加到窗口上，具体如下所示：
+
+```java
+@Override
+public boolean onCreateOptionsMenu(Menu menu) {
+    // 这里的 R.menu.immersion_menu 对应的是自定义菜单文件的名称
+    getMenuInflater().inflate(R.menu.immersion_menu, menu);
+    return true;
+}
+```
+
+- 最后要想让点击菜单项触发相应的处理逻辑，则需要在 Activity 中重写 onOptionsItemSelected 方法，在该方法中添加点击菜单项的处理逻辑，具体如下所示：
+
+```java
+@Override
+public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    switch (item.getItemId()) {
+        // 这里的 R.id.flush_memory 对应的是 immersion_menu.xml 配置 item 标签中的 id
+        case R.id.flush_memory:
+        // 点击 "文件清理" 菜单项后，这里执行相应的处理逻辑
+            Toast.makeText(ActionBarDemo2Act.this, "文件清理",
+                    Toast.LENGTH_SHORT).show();
+            return true;
+        case R.id.add_favorite:
+            Toast.makeText(this, "添加收藏", Toast.LENGTH_SHORT).show();
+            return true;
+        case R.id.setting:
+            Toast.makeText(this, "设置", Toast.LENGTH_SHORT).show();
+            return true;
+        default:
+            return super.onOptionsItemSelected(item);
+    }
+}
+```
+
+- 至此，完成上述常见中的效果，可点击三点图标弹出操作菜单。
+
+- 最后，在某些需求中，需要点击别处（而非右上角的三个点图标）也能自动弹出 immersion_menu.xml 文件中的菜单项，则只需在 Activity 中调用如下方法即可。
+
+```java
+showImmersionMenu();
+```
+
+### 场景 3：在 ActionBar 中保留标题并添加 Tab 页
+
+- 为每个 Tab 创建一个 Fragment 中，效果如下图所示：
+
+![标题栏中的 Tab](/media/os4/components/navigation/top-app-bar/code/fragment-tabs.png)
+
+- 具体的代码实现如下，详细说明见代码中的注释内容。
+
+```java
+// 这里的 ActionBar 和 AppCompatActivity 都是 miuix 下的
+public class MainActivity extends AppCompatActivity {
+
+    private ActionBar actionBar;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        actionBar = getAppCompatActionBar();
+
+        // 开启 Fragment ViewPager 模式
+        actionBar.setFragmentViewPagerMode(this);
+        // 添加 Tab 页，同时为每个 Tab 页设置不同的 Fragment，
+        // 这里为了简便，使用了同一个 自定义 Fragment 作为 Tab 页 Fragment 
+        // 使用 newTab() 方法添加 Tab 条目，并使用 setText() 设置条目标题
+        // 使用 Bundle 进行数据传递
+        Bundle b1 = new Bundle();
+        b1.putString("content", "电影");
+        actionBar.addFragmentTab(
+            "tab0", actionBar.newTab().setText("电影"),
+            SimpleFragment.class, b1, false
+        );
+        
+        
+        Bundle b2 = new Bundle();
+        b2.putString("content", "电视剧");
+        actionBar.addFragmentTab(
+                "tab1", actionBar.newTab().setText("电视剧"),
+                SimpleFragment.class, b2, false
+        );
+        
+        
+        Bundle b3 = new Bundle();
+        b3.putString("content", "纪录片");
+        actionBar.addFragmentTab(
+                "tab2", actionBar.newTab().setText("纪录片"),
+                SimpleFragment.class, b3, false
+        );
+        
+    }
+}
+```
+
+- SimpleFragment 的代码如下所示：
+
+```java
+// 这里是自定义Fragment代码
+// 这里的 Fragment 也是 MIUIX 下的 Fragment 
+
+public class SimpleFragment extends Fragment {
+    
+    private String text;
+    
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        
+        Bundle arguments = getArguments();
+        // 接收传递的 Bundle 数据
+        text = arguments.getString("content");
+        // 需要注意的是，使用 Fragment 作为 Tab 页，需要将 Fragment 中的 ActionBar 
+        // 给去掉，因此需要为当前 Fragment 设置一个 No ActionBar 的主题
+        setThemeRes(R.style.ActionBar_SimpleFragment_NoTitle);
+    }
+
+    @Override
+    public View onInflateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        
+        View view = LayoutInflater.from(container.getContext()).inflate(R.layout.fragment_simple, null);
+        TextView textView = view.findViewById(R.id.simple_fragment_tv);
+        textView.setText(text);
+        return view;
+        
+    }
+}
+```
+
+- 同时 Fragment 也是自带 ActionBar 的，因此需要为 SimpleFragment 定义一个没有 ActionBar 的主题，如下所示，这里需要注意，配置主题时，需要将 values/themes.xml 和 values-night/themes.xml同步进行配置，不然在深色模式下就会报出资源找不到的异常。
+
+```xml
+<!-- parent 指定为 miuix 中的 NoTitle 类型的主题即可 -->
+<style name="ActionBar.SimpleFragment.NoTitle" parent="Theme.DayNight.NoTitle">
+
+</style>
+```
+
+- 若需要为指定的 Tab 选项卡中上下左右任意方向添加一个 Icon 图标，如下图所示（在Tab标题的左侧添加一个图标），则可以调用下面方法为特定位置的 Tab 选项卡进行设置，setTabIconWithPosition 方法的具体使用说明请看对应的 API 文档。
+
+```java
+mActionBar.setTabIconWithPosition(0, 10, getDrawable(miuix.appcompat.R.drawable.miuix_appcompat_action_button_favorite_light), null, null, null);
+```
+
+![Tab 标题旁的图标](/media/os4/components/navigation/top-app-bar/code/tab-with-icon.jpeg)
+
+### 场景 4：页面顶部出现全选，底部出现复制等编辑菜单
+
+- 某些场景下，长按某个资源触发显示操作菜单，如下图所示，当点击“进入 ActionMode 状态”按钮后，显示对应的操作菜单。向上滑动 List，标题内容自动缩小居中置顶
+
+- 在实际业务开发中，存在大量使用 ListView 展示信息的应用场景，在该场景下往上滑动 ListView 时，自动将标题缩小并置顶是与该场景常见的搭配使用效果，具体效果如下图所示。
+
+![编辑态的全选与底部操作](/media/os4/components/navigation/top-app-bar/code/edit-mode.png)
+
+- 为实现上述效果，首先需要在主题 style 标签中添加如下 item 属性值。
+
+```xml
+<item name="windowSplitActionBar">true</item>
+```
+
+- 接着定义 ActionMode.Callback 接口实现类 ActionBarEditMode ，在这个类中添加菜单项，实现点击操作菜单的处理逻辑，代码如下：
+
+```java
+// 定义全局属性，用于后续判断是否处于 ActionMode 状态
+ActionMode mEditActionMode;
+// 定义 ActionMode 中下方 复制、剪切、粘贴、删除操作菜单的 ItemId
+private static final int COPY = 0x100;
+private static final int CUT = 0x101;
+private static final int PASTE = 0x200;
+private static final int DELETE = 0x201;
+// 是否进行全选
+private boolean selectAll = false;
+
+// 定义 ActionMode
+private class ActionBarEditMode implements ActionMode.Callback {
+
+    @Override
+    public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+    // 在这里创建 ActionMode 中的菜单项
+        // 若已经处于 ActionMode 状态，则不在重复创建 ActionMode
+        if (mEditActionMode != null) {
+            return true;
+        }
+        mEditActionMode = mode;
+        // 设置标题
+        mEditActionMode.setTitle("Edit Mode");
+        // 在底部菜单栏中添加菜单项
+        // 先获取图标，这里使用 ViewUtils.isNightMode 方法适配深色浅色模式
+        int copyIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_copy_dark:
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_copy_light;
+        // 添加复制菜单项
+        menu.add(Menu.NONE, COPY, Menu.NONE, "复制")
+                // 设置图标
+                .setIcon(copyIcon)
+                // 设置显示时机，这里设置为当有足够空间的时候显示
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        // 下面同理，进行其他菜单项的添加
+        int cutIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_cut_dark:
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_cut_light;
+        menu.add(Menu.NONE, CUT, Menu.NONE, "剪切")
+                .setIcon(cutIcon)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+        int pasteIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_paste_dark:
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_paste_light;
+        menu.add(Menu.NONE, PASTE, Menu.NONE, "粘贴")
+                .setIcon(pasteIcon)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+        int deleteIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_delete_dark:
+                miuix.appcompat.R.drawable.miuix_appcompat_action_button_delete_light;
+        menu.add(Menu.NONE, DELETE, Menu.NONE, "删除")
+                .setIcon(deleteIcon)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+        // 设置顶部 取消菜单 和 全选菜单
+        // 先进行判断 深浅模式，然后获取 取消菜单图标 和 全选菜单图标
+        // 取消图标
+        int cancelIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_cancel_dark:
+                miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_cancel_light;
+        // 全选图标
+        int selectIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_select_all_dark:
+                miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_select_all_light;
+        // 默认设置为非全选
+        selectAll = false;
+        // 设置 取消菜单图标
+        ((EditActionMode)mode).setButton(
+                android.R.id.button1, null, cancelIcon
+        );
+        // 设置 全选菜单图标
+        ((EditActionMode)mode).setButton(
+                android.R.id.button2, null, selectIcon
+        );
+
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+        return true;
+    }
+
+    @Override
+    public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+        // 点击 Edit Action Mode 状态显示的菜单项后，这里执行对应的点击事件
+        String text = "ActionMode";
+        // 取消菜单项
+        if (item.getItemId() == android.R.id.button1) {
+            // 点击取消菜单项，直接退出 ActionMode 模式
+            mode.finish();
+            text = "退出ActionMode";
+        }
+        else if (item.getItemId() == android.R.id.button2) {
+            // 点击全选菜单项，动态切换 全选和非全选
+            int selectIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                    miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_select_all_dark:
+                    miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_select_all_light;
+            // 取消全选图标
+            int deSelectIcon = ViewUtils.isNightMode(getApplicationContext()) ?
+                    miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_deselect_all_dark:
+                    miuix.appcompat.R.drawable.miuix_appcompat_action_mode_title_button_deselect_all_light;
+            // 点击后，selectAll 变为 true
+            selectAll = !selectAll;
+            text = selectAll ? "全选" : "取消全选";
+            ((EditActionMode)mode).setButton(
+                    android.R.id.button2, null,
+                    selectAll ? deSelectIcon : selectIcon
+            );
+        }
+        // 这里的 0x100、0x101、0x200、0x201，分别对应 COPY、CUT、PASTE、DELETE
+        else if (item.getItemId() == 0x100) {
+            text = "复制";
+        }
+        else if (item.getItemId() == 0x101) {
+            text = "剪切";
+        }
+        else if (item.getItemId() == 0x200) {
+            text = "粘贴";
+        }
+        else if (item.getItemId() == 0x201) {
+            text = "删除";
+        }
+        Toast.makeText(MainActivity.this, text, Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
+    @Override
+    public void onDestroyActionMode(ActionMode mode) {
+    // 退出 ActionMode 时回调的方法
+        // 将 mEditActionMode 置空
+        mEditActionMode = null;
+    }
+}
+```
+
+- 最后在按钮点击事件中，触发启动 ActionMode，代码如下：
+
+```java
+actionModeBtn1 = findViewById(R.id.actionmode_btn1);
+actionModeBtn1.setOnClickListener(new View.OnClickListener() {
+    @Override
+    public void onClick(View v) {
+        // 这里需要注意，进行判空，防止重复进入 Action Mode 状态
+        if (mEditActionMode == null) {
+            startActionMode(new ActionBarEditMode());
+        }
+    }
+});
+```
+
+- 若需要更改顶部操作栏的背景，可以在主题 style 标签内部添加如下属性值。
+
+```xml
+<!-- 将顶部操作栏的背景改为自定义背景 -->
+<item name="android:actionModeBackground">@color/teal_200</item>
+```
+
+- 若需要更改底部操作栏的背景，可以在主题 style 标签内部添加如下属性值。
+
+```xml
+<!-- 将底部操作栏的背景改为自定义背景 -->
+<item name="android:actionModeSplitBackground">@color/teal_700</item>
+```
+
+### 场景 5：Title 位置显示Tab选项卡并设置左右图标
+
+- 某些需求下，需在右上角设置setting图标，同时去除 ActionBar 默认的 Title ，并在原 Title 位置显示 Tab 选项卡，具体效果如下图中标签5所示。
+
+![标题位置显示 Tab](/media/os4/components/navigation/top-app-bar/code/title-replaced-by-tabs.png)
+
+- 首先标签1是默认 ActionBar 效果，要达到上述场景效果，首先需要添加如下代码，让 ActionBar 只显示 Title 内容区域，其效果如上图中标签2所示。
+
+```java
+// 只显示 Title 内容，不显示 back 箭头
+actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_TITLE);
+```
+
+- 其次，添加如下代码，添加左上角和右上角图标，得到标签3中的效果。
+
+```java
+// 添加左侧位置的图标，自己设置 back 箭头
+ImageView startView = new ImageView(MainActivity.this);
+startView.setImageResource(miuix.appcompat.R.drawable.miuix_appcompat_action_bar_back_light);
+actionBar.setStartView(startView);
+
+// 添加右侧位置的图标，自己设置 setting 图标
+ImageView endView = new ImageView(MainActivity.this);
+endView.setImageResource(miuix.appcompat.R.drawable.miuix_appcompat_icon_settings_light);
+actionBar.setEndView(endView);
+```
+
+- 紧接着，在 ActionBar 中添加 Tab 页得到上图中标签4所示效果，详细代码可看场景2。
+
+```java
+// 启用 ViewPager 模式
+        actionBar.setFragmentViewPagerMode(this);
+        
+        Bundle b1 = new Bundle();
+        b1.putString("content", "电影");
+        actionBar.addFragmentTab(
+            "tab0", actionBar.newTab().setText("电影"),
+            SimpleFragment.class, b1, false
+        );
+        
+        
+        Bundle b2 = new Bundle();
+        b2.putString("content", "电视剧");
+        actionBar.addFragmentTab(
+                "tab1", actionBar.newTab().setText("电视剧"),
+                SimpleFragment.class, b2, false
+        );
+        
+        
+        Bundle b3 = new Bundle();
+        b3.putString("content", "纪录片");
+        actionBar.addFragmentTab(
+                "tab2", actionBar.newTab().setText("纪录片"),
+                SimpleFragment.class, b3, false
+        );
+```
+
+- 最后，关闭 Title 显示，得到了上图标签5中所示效果，关键代码如下。
+
+```java
+// 关闭 Title 的显示
+actionBar.setDisplayShowTitleEnabled(false);
+```
+
+- 至此，按照顺序，经过上述几个步骤，即可达到上图中标签5所示效果，满足业务需求。
+
+### 场景 6：直接在标题位置显示大字体 Tab 选项卡
+
+- 添加 FragmentTab 的方法跟上述一致，调用 addFragmentTab 方法即可，若直接添加 FragmentTab 会得到下图左侧的效果，但只需在当前 Activity 中对应的主题配置中，添加如下配置项，则可得到下图右侧效果。
+
+```xml
+<item name="actionBarTightTitle">true</item>
+```
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/tight-title-off.jpeg',
+      alt: '默认 Tab 标题',
+      caption: '默认 Tab 标题',
+    },
+    {
+      src: '/media/os4/components/navigation/top-app-bar/code/tight-title-on.jpeg',
+      alt: '大字体 Tab 标题',
+      caption: '大字体 Tab 标题',
+    },
+  ]}
+/>
+
+### 场景 7：搜索框置顶并弹出遮罩层
+
+- 搜索是常见的场景，当点击搜索框后，搜索框覆盖页面 ActionBar 的位置，同时显示一个 mask 遮罩层且拉起键盘，在输入框中数据对应字符，展示匹配项，具体效果如下图所示，需注意下面展示的效果中，所使用的 Activity 是继承自 miuix 中的 AppCompatActivity。
+
+![搜索框置顶并弹出遮罩](/media/os4/components/navigation/top-app-bar/code/search-action-mode.png)
+
+- 首先上图中左侧部分效果是默认展示结果，其页面组成是由一个搜索框和一个 ListView 组成，其中搜索框是 miuix 自带的布局，页面的布局文件内容如下所示：
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".SearchDemoActivity">
+    <include
+        android:id="@+id/search_input_view"
+        layout="@layout/miuix_appcompat_search_stub" />
+
+    <ListView
+        android:id="@+id/anim_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</LinearLayout>
+```
+
+- 当点击搜索框时，触发 SearchActionMode 就出现了上图中间部分的效果，SearchActionMode 由三个重要 View 组成，第一个 View 是 AnchorView，其是处于搜索状态中顶部的搜索框和取消按钮等布局；第二个 View 是 AnimateView，其是容纳内容的 ListView，为 SearchActionMode 设置 AnimateView 的作用是在搜索状态失去焦点后恢复成上图左侧状态的过程中，流程且丝滑的显示 ListView，防止显示 ListView 时出现卡顿；第三个 View 是容纳搜索结果的 ResultView，在输入框中输入字符，匹配得到对应结果后，将结果添加到 ResultView 中，具体效果如上图右侧部分所示。如何匹配 ListView 中的结果呢？那就是为 SearchActionMode 添加 TextChangedListener，去 ListView 所有 Item 数据中匹配得到结果即可。
+
+- 首先定义所需全局变量，如下所示：
+
+```java
+// 定义全局变量
+ActionMode mSearchActionMode;
+View mAnchorView;
+ListView mAnimView;
+ListView mSearchResultView;
+SearchItemFilter mSearchItemFilter;
+LayoutInflater mInflater;
+ResultAdapter mResultAdapter;
+
+static List<String> sList= new ArrayList<>();
+static {
+    sList.add("tiger");
+    sList.add("puma");
+    sList.add("bear");
+    sList.add("leopard");
+    sList.add("hyena");
+    sList.add("chameleon");
+    sList.add("wolf");
+    sList.add("alpaca");
+    sList.add("sheep");
+    sList.add("goat");
+    sList.add("ostrich");
+    sList.add("goose");
+    sList.add("eagle");
+    sList.add("swan");
+    sList.add("bird");
+    sList.add("whale");
+    sList.add("shark");
+    sList.add("scallop");
+    sList.add("abalone");
+    sList.add("starfish");
+    sList.add("crow");
+    sList.add("flea");
+    sList.add("gecko");
+    sList.add("termite");
+}
+```
+
+- 其次，定义 ListView 使用的 Adapter ，搜索使用的匹配过滤器 SearchItemFilter ，以及监听输入框的 TextChangedListener。
+
+```java
+// 定义 ListView 使用的 Adapter 
+public class ResultAdapter extends BaseAdapter {
+
+    @Override
+    public int getCount() {
+        return mFounds != null ? mFounds.size() : 0;
+    }
+
+    @Override
+    public Object getItem(int position) {
+        return mFounds != null ? mFounds.get(position) : null;
+    }
+
+    @Override
+    public long getItemId(int position) {
+        return position;
+    }
+
+    @Override
+    public View getView(int position, View convertView, ViewGroup parent) {
+        if (convertView == null) {
+            convertView = mInflater.inflate(android.R.layout.simple_list_item_1, parent, false);
+        }
+        TextView textView = convertView.findViewById(android.R.id.text1);
+        textView.setText(sList.get((Integer) getItem(position)));
+        return convertView;
+    }
+}
+
+// 搜索匹配使用的 SearchItemFilter
+List<Integer> mFounds = new ArrayList<Integer>();
+
+private class SearchItemFilter {
+
+    public int getItemPosition(int pos) {
+        return mFounds.get(pos);
+    }
+
+    public int getItemCount() {
+        return mFounds.size();
+    }
+
+    void query(String text) {
+        mFounds.clear();
+        List<String> items = sList;
+        for (int i = 0; i < items.size(); i ++) {
+            String item = items.get(i);
+            if (item.toUpperCase().contains(text.toUpperCase())) {
+                mFounds.add(i);
+            }
+        }
+        mResultAdapter.notifyDataSetChanged();
+    }
+}
+
+// 监听输入框的 TextChangedListener
+private TextWatcher mSearchTextWatcher = new TextWatcher() {
+    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+    }
+    public void onTextChanged(CharSequence s, int start, int before, int count) {
+        String newText = null;
+        if (s != null) {
+            newText = s.toString();
+        }
+        // show or hide search fragment
+        if (TextUtils.isEmpty(newText)) {
+            if (mSearchResultView.getVisibility() != View.VISIBLE) {
+                mSearchResultView.setVisibility(View.GONE);
+            }
+        } else {
+            mSearchResultView.setVisibility(View.VISIBLE);
+            mSearchItemFilter.query(newText);
+        }
+    }
+    public void afterTextChanged(Editable s) {
+    }
+};
+```
+
+- 接着定义 SearchActionMode.Callback的实现类并实例化，如下所示：
+
+```java
+// 创建 SearchActionMode.Callback 对象
+SearchActionMode.Callback mSearchCallback = new SearchActionModeCallback();
+
+private class SearchActionModeCallback implements SearchActionMode.Callback {
+
+    @Override
+    public boolean onCreateActionMode(ActionMode actionMode, Menu menu) {
+        if (mSearchActionMode != null) {
+            return true;
+        }
+        mSearchActionMode = actionMode;
+
+        SearchActionMode searchActionMode = (SearchActionMode) actionMode;
+        searchActionMode.setAnchorView(mAnchorView);
+        searchActionMode.setAnimateView(mAnimView);
+        searchActionMode.setResultView(getSearchResultView());
+
+        searchActionMode.getSearchInput().addTextChangedListener(mSearchTextWatcher);
+
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+        mAnimView.setVisibility(View.GONE);
+        return false;
+    }
+
+    @Override
+    public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+        return false;
+    }
+
+    @Override
+    public void onDestroyActionMode(ActionMode actionMode) {
+        mSearchActionMode = null;
+        SearchActionMode searchActionMode = (SearchActionMode) actionMode;
+        searchActionMode.getSearchInput().removeTextChangedListener(mSearchTextWatcher);
+        mSearchResultView.setVisibility(View.GONE);
+        mAnimView.setVisibility(View.VISIBLE);
+    }
+}
+
+// 创建 SearchResultView 的方法，在 SearchActionMode.Callback 实现类内部需要使用
+private ListView getSearchResultView() {
+        if (mSearchResultView == null) {
+            mSearchResultView = new ListView(this);
+            ViewGroup vg = (ViewGroup)findViewById(android.R.id.content);
+            vg.addView(mSearchResultView, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            mSearchItemFilter = new SearchItemFilter();
+            mSearchResultView.setAdapter(mResultAdapter);
+        }
+        return mSearchResultView;
+    }
+```
+
+- 最后在 onCreate 方法中进行布局加载、数据渲染以及事件监听。
+
+```java
+@Override
+public void onCreate(Bundle savedInstance) {
+    super.onCreate(savedInstance);
+    setContentView(R.layout.activity_search_demo);
+    // 如果需要在全面屏手势下适配沉浸式，需要调用这个方法
+    LayoutUiModeHelper.autoSetLayoutUiMode(this);
+    mInflater = LayoutInflater.from(this);
+    mAnchorView = findViewById(R.id.search_input_view);
+    mAnimView = findViewById(R.id.anim_view);
+    mAnchorView.setOnClickListener(new View.OnClickListener() {
+        @Override
+        public void onClick(View v) {
+            if (mSearchActionMode == null) {
+                startActionMode(mSearchCallback);
+            }
+        }
+    });
+    mAnimView.setAdapter(new ArrayAdapter<String>(this, R.layout.list_item_layout, sList));
+    mResultAdapter = new ResultAdapter();
+    TextView textView = findViewById(android.R.id.input);
+    textView.setHint("搜索提示");
+}
+
+@Override
+protected void onResume() {
+    super.onResume();
+    // 由于系统可能改变设置，所以需要在onResume时再次检查并且设置
+    LayoutUiModeHelper.autoSetLayoutUiMode(this);
+}
+```
+
+- 至此，使用上述代码，即可完成该场景效果。
+
+### 场景 8：显示/隐藏底部菜单列表
+
+- 为页面底部添加菜单列表，具体效果如下图所示，点击隐藏按钮，隐藏底部菜单，点击显示按钮，显示底部菜单，当底部菜单太多，显示不下后，会自动显示更多菜单项，点击更多菜单项后弹出未显示的菜单项。
+
+![显示与隐藏底部菜单](/media/os4/components/navigation/top-app-bar/code/split-menu-toggle.png)
+
+- 实现上述效果，首先需要为主题配置如下属性，否则无法添加底部菜单。
+
+```xml
+<!-- 开启 splitActionBar -->
+<item name="windowSplitActionBar">true</item>
+```
+
+- Activity 继承自 miuix 库下的 AppCompatActivity，并获取得到 miuix 库中的 ActionBar 对象。
+
+- 重写 onCreateOptionsMenu 方法，在该方法中进行菜单的添加，具体如下所示。
+
+```java
+// 添加底部菜单
+public boolean onCreateOptionsMenu(Menu menu) {
+
+    menu.add(Menu.NONE, 0x100, Menu.NONE, "复制")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_copy_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    menu.add(Menu.NONE, 0x101, Menu.NONE, "剪切")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_cut_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    menu.add(Menu.NONE, 0x200, Menu.NONE, "删除")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_delete_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    menu.add(Menu.NONE, 0x201, Menu.NONE, "编辑")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_edit_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    menu.add(Menu.NONE, 0x300, Menu.NONE, "私密")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_add_secret_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    menu.add(Menu.NONE, 0x301, Menu.NONE, "新建")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_new_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    menu.add(Menu.NONE, 0x400, Menu.NONE, "置顶")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_stick_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    menu.add(Menu.NONE, 0x401, Menu.NONE, "分享")
+            .setIcon(miuix.appcompat.R.drawable.miuix_appcompat_action_button_share_light)
+            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+
+    return super.onCreateOptionsMenu(menu);
+}
+```
+
+- 最后重写 onOptionsItemSelected 方法，在该方法内部实现每个菜单点击时的处理逻辑，如下所示。
+
+```java
+public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    if (item.getItemId() == 0x100) {
+        // 当点击 ItemId 等于 0x100 的菜单执行的逻辑
+        Toast.makeText(this, "复制", Toast.LENGTH_SHORT).show();
+    }
+    return super.onOptionsItemSelected(item);
+}
+```
+
+- 在 Activity 中添加显示、隐藏底部菜单的逻辑。
+
+```java
+// 默认先隐藏底部菜单
+actionBar.showSplitActionBar(false, true);
+showSplitMenu = findViewById(R.id.show_split_menu_btn);
+showSplitMenu.setOnClickListener(new View.OnClickListener() {
+    @Override
+    public void onClick(View v) {
+        // 点击按钮，显示底部菜单
+        actionBar.showSplitActionBar(true, true);
+    }
+});
+hideSplitMenu = findViewById(R.id.hide_split_menu_btn);
+hideSplitMenu.setOnClickListener(new View.OnClickListener() {
+    @Override
+    public void onClick(View v) {
+        // 点击按钮，隐藏底部菜单
+        actionBar.showSplitActionBar(false, true);
+    }
+});
+```
+
+- 至此，可实现上述显示、隐藏底部菜单列表的效果。
+
+### 场景 9：设置自定义 ActionBar 布局
+
+- 某些场景下，ActionBar 默认布局无法满足需求，则可自定义 ActionBar 布局，具体效果如下图所示。
+
+![自定义 ActionBar 布局](/media/os4/components/navigation/top-app-bar/code/custom-layout.png)
+
+- 首先需要自定义布局，接着将自定义布局设置给 ActionBar 即可，具体如下所示。
+
+```java
+// 启用自定义布局
+actionBar.setDisplayShowCustomEnabled(true);
+// 将自定义布局设置给 ActionBar 
+actionBar.setCustomView(R.layout.custom_actionbar_layout);
+```
+
+- 至此，可将页面 ActionBar 布局更改为满足需求的布局。
+
+### 场景 10：向上滑动List，标题内容自动缩小居中置顶
+
+- 在实际业务开发中，存在大量使用 ListView 展示信息的应用场景，在该场景下往上滑动 ListView 时，自动将标题缩小并置顶是与该场景常见的搭配使用效果，具体效果如下图所示。
+
+- 先在对应的 Activity 主题配置中添加如下属性配置，防止标题太长导致无法显示居中小标题。
+
+```xml
+<item name="actionBarTitleEnableEllipsis">true</item>
+```
+
+![上滑后标题缩小置顶](/media/os4/components/navigation/top-app-bar/code/collapse-on-scroll.png)
+
+- 为实现上述效果，首先需要在布局文件中添加如下内容，如下布局中，使用到的组件需要自行导入依赖，这里使用到了 miuix 中的 RecyclerView 组件，需要导入其对应的依赖，上述效果实现的核心组件是最外层的 SpringBackLayout 。
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<miuix.springback.view.SpringBackLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:scrollableView="@id/spring_back_recycler_view">
+
+    <miuix.recyclerview.widget.RecyclerView
+        android:id="@+id/spring_back_recycler_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:overScrollMode="ifContentScrolls"/>
+
+</miuix.springback.view.SpringBackLayout>
+```
+
+- 接着就是使用 RecyclerView 组件的常规操作，实现 `RecyclerView.ViewHolder` 和 `RecyclerView.Adapter<T>` 适配器，同时定义每个 Item 项的布局文件，具体如下所示：
+
+```java
+public class ListAdapter extends RecyclerView.Adapter<ListAdapterItemHolder> {
+
+    List<String> mListItems = new ArrayList<>();
+
+    // 为 mListItems 暴露接口，向 mListItems 中添加数据
+    public void addItem(String text) {
+        mListItems.add(text);
+        // 刷新 RecyclerView，显示最新数据
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public ListAdapterItemHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        // 渲染每个 Item 项的布局，布局文件如下所示
+        return new ListAdapterItemHolder(getLayoutInflater()
+                .inflate(R.layout.recyclerlist_item_layout, parent, false));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ListAdapterItemHolder holder, int position) {
+        // 为每个 Item 项布局中的组件进行数据绑定
+        holder.bindData(mListItems.size() > 0 ? mListItems.get(position) : null);
+    }
+
+    @Override
+    public int getItemCount() {
+        return mListItems.size();
+    }
+}
+
+public class ListAdapterItemHolder extends RecyclerView.ViewHolder {
+
+    private TextView textView;
+
+    public ListAdapterItemHolder(@NonNull View itemView) {
+        super(itemView);
+        textView = itemView.findViewById(R.id.recycler_list_item_tv);
+    }
+
+    public void bindData(String text) {
+        textView.setText(text);
+    }
+}
+```
+
+```xml
+<!-- Item 布局 recyclerlist_item_layout.xml -->
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:gravity="center_vertical"
+        android:layout_marginLeft="30dp"
+        android:id="@+id/recycler_list_item_tv"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        />
+
+</LinearLayout>
+```
+
+- 最后在 onCreate 方法中为 RecyclerView 添加数据并设置适配器和适配器布局方式即可，具体如下图所示：
+
+```java
+mRecyclerView = findViewById(R.id.spring_back_recycler_view);
+listAdapter = new ListAdapter();
+mRecyclerView.setAdapter(listAdapter);
+listAdapter.addItem("tiger");
+listAdapter.addItem("puma");
+listAdapter.addItem("bear");
+listAdapter.addItem("leopard");
+listAdapter.addItem("hyena");
+listAdapter.addItem("chameleon");
+listAdapter.addItem("wolf");
+listAdapter.addItem("alpaca");
+listAdapter.addItem("sheep");
+listAdapter.addItem("goat");
+listAdapter.addItem("ostrich");
+listAdapter.addItem("goose");
+listAdapter.addItem("eagle");
+listAdapter.addItem("swan");
+listAdapter.addItem("bird");
+listAdapter.addItem("whale");
+listAdapter.addItem("shark");
+listAdapter.addItem("scallop");
+listAdapter.addItem("abalone");
+listAdapter.addItem("starfish");
+listAdapter.addItem("crow");
+listAdapter.addItem("flea");
+listAdapter.addItem("gecko");
+listAdapter.addItem("termite");
+LinearLayoutManager layoutManager = new LinearLayoutManager(this, RecyclerView.VERTICAL, false);
+mRecyclerView.setLayoutManager(layoutManager);
+```
+
+- 至此，完成上述展示效果。
+
+### 场景 11：在使用 SpringBackLayout 同时不需要向上滑动变成小标题
+
+- 在实际业务开发中，存在一些场景需要使用 SpringBackLayout 添加弹性 List 列表效果，例如场景10，但场景10中将页面向上滑动时默认会将大标题内容缩小移动到页面顶部。在以一些实际业务中，由于页面布局需求不同，例如文件管理器首页，如下视频所示，其又需要有弹性列表的效果，同时在往上滑动弹性列表时，顶部 Tab 标题不需要变成小标题移动到顶部居中显示，那么就需要对 ActionBar 进行相应的设置，只需要将其设置为大小不可改变即可。
+
+<video controls playsInline src="/media/os4/components/navigation/top-app-bar/code/file-manager-home.mp4" style={{ width: '100%', maxWidth: 420 }} />
+
+```java
+// 将 resizable 属性设置为 false 即可
+mActionBar.setResizable(false);
+```
+
+- 大小标题切换的触发逻辑详情可查看 miuix 包下 ActionBarView 中 onStartNestedScroll(xx, xx, xx, xx, ... ) 方法。
+
+- 至此可实现上述效果。
+
+### 场景 12：小标题左对齐
+
+你需要基于 MIUIX 的 主题进行自定义主题，并且配置属性如下：
+
+```xml
+<item name="titleCenter">false</item>
+```
+
+### 场景 13：固定为小标题，不可拖动展开
+
+```java
+ActionBar actionBar = getActionBar();
+if (actionBar != null) {
+    actionBar.setExpandState(ActionBar.STATE_COLLAPSE);
+    actionBar.setResizable(false);
+}
+```
+
+### 场景 14：定制标题颜色
+
+ActionBar 中的标题有两种形式，一种是下拉后展开的大标题，一种是上划后收缩的小标题，两种标题的字体颜色定制如下：
+
+1. 下拉展开的大标题 （ExpandTitle）
+
+    1. 通过 theme 主题配置的方式更改
+
+        在 style 文件或者 themes.xml 文件中，定义 ExpandTitle 的 textAppearance，需要注意只需要更改下面紫色高亮的内容，其他内容直接复制即可
+
+```xml
+<style name="customTitleTextAppearance" parent="@style/Miuix.AppCompat.TextAppearance.WindowTitle.Expand">
+    <!-- 指定需定制的标题颜色 -->
+    <item name="android:textColor">#00FF00</item>
+</style>
+```
+
+然后自定义 ExpandTitleStyle，使用上面定义的 textAppearance 覆盖，只需改动下方紫色高亮内容，其他内容复制即可
+
+```xml
+<style name="customExpandTitleTheme" parent="@style/ExpandTitleStyle">
+    <!-- 指定定制的 ExpandTitle TextAppearance -->
+    <item name="android:textAppearance">@style/customTitleTextAppearance</item>
+</style>
+```
+
+最后在 Theme 主题中，使用定制的 customExpandTitleTheme 覆盖默认的 ExpandTitleTheme
+
+```xml
+<style name="ActivityTheme" parent="Theme.DayNight">
+    <item name="expandTitleTheme">@style/customExpandTitleTheme</item>
+</style>
+```
+
+2. 通过 api 接口代码的方式更改
+
+    首先定制 ExpandTitle 的 TextAppearance 样式
+
+```xml
+<style name="customTitleTextAppearance" parent="@style/Miuix.AppCompat.TextAppearance.WindowTitle.Expand">
+    <!-- 指定需定制的标题颜色 -->
+    <item name="android:textColor">#00FF00</item>
+</style>
+```
+
+接着拿到 miuix 的 ActionBar 对象，需要注意这里接收 ActionBar 的类型是 miuix 包下的
+
+```java
+ActionBar mActionBar = getActionBar();
+// 或者直接使用 getAppCompatActionBar() 方法获取即可
+mActionBar.getExpandTitle().setTitleStyle(R.style.customTitleTextAppearance);
+```
+
+到此就可以实现更改标题颜色的效果
+
+2. 上划收缩的小标题（CollapseTitle）
+
+    1. 通过 theme 主题配置的方式更改
+
+    在 style 文件或者 themes.xml 文件中，定义 CollapseTitle 的 textAppearance，需要注意只需要更改下面紫色高亮的内容，其他内容直接复制即可
+
+```xml
+<style name="customTitleTextAppearance" parent="@style/Miuix.AppCompat.TextAppearance.WindowTitle">
+    <!-- 指定需定制的标题颜色 -->
+    <item name="android:textColor">#0000FF</item>
+</style>
+```
+
+然后自定义 CollapseTitleStyle，使用上面定义的 textAppearance 覆盖，只需改动下方紫色高亮内容，其他内容复制即可
+
+```xml
+<style name="customCollapseTitleTheme" parent="@style/CollapseTitleStyle">
+    <!-- 指定定制的 Collapse TextAppearance -->
+    <item name="android:textAppearance">@style/customTitleTextAppearance</item>
+</style>
+```
+
+最后在 Theme 主题中，使用定制的 customExpandTitleTheme 覆盖默认的 ExpandTitleTheme
+
+```xml
+<style name="ActivityTheme" parent="Theme.DayNight">
+    <item name="collapseTitleTheme">@style/customCollapseTitleTheme</item>
+</style>
+```
+
+2. 通过 api 接口代码的方式更改
+
+    首先定制 CollapseTitle 的 TextAppearance 样式
+
+```xml
+<style name="customTitleTextAppearance" parent="@style/Miuix.AppCompat.TextAppearance.WindowTitle">
+    <!-- 指定需定制的标题颜色 -->
+    <item name="android:textColor">#0000FF</item>
+</style>
+```
+
+接着拿到 miuix 的 ActionBar 对象，需要注意这里接收 ActionBar 的类型是 miuix 包下的
+
+```java
+ActionBar mActionBar = getActionBar();
+// 或者直接使用 getAppCompatActionBar() 方法获取即可
+mActionBar.getCollapseTitle().setTitleStyle(R.style.customTitleTextAppearance);
+```
+
+到此就可以实现更改标题颜色的效果
+
+### 场景 15：标题自定义按钮图标样式
+
+![标题栏自定义按钮图标](/media/os4/components/navigation/top-app-bar/code/custom-icon-button.png)
+
+使用如下方法即可
+
+```java
+public void setStartView(View startView);
+public void setEndView(View endView);
+// 示例
+// actionBar.setStartView(startView);
+// actionBar.setEndView(endView);
+```
+
+## 常见问题
+
+### 导入依赖后，Activity 未见到效果
+
+- 明明是按照文档中常用场景的代码一模一样的复刻，但就是得不到相同的效果，甚至会报错，其主要原因是，你的 Activity 中继承的 AppCompatActivity 还是 Android 原生中 AppCompatActivity，而不是的 miuix 中的 AppCompatActivity。
+
+### 导入依赖后，项目启动就崩溃
+
+- 在使用 ActionBar 时候，只在 build.gradle 文件中导入了依赖，忘记将主题配置更换为 miuix 的主题，最后项目一启动就报错。
+
+```text
+android.content.res.Resources$NotFoundException: Resource ID #0xffffffff
+```
+
+报如上错误代表资源没有进行完整配置，需要在 themes.xml 文件中将主题配置为 miuix 的主题，如下所示：
+
+```xml
+<!-- 配置为 MIUIX Theme.DayNight 主题 -->
+<style name="xxx" parent="Theme.DayNight">
+</style>
+```
+
+- 在更换 miuix 主题时，只更换了 values/themes.xml 文件中的 主题配置，没有同步更换 values-night/themes.xml 文件中的主题配置，导致应用切换为深色模式后程序崩溃。
+
+### 一旦启动 ActionMode，程序就崩溃
+
+- 在使用 ActionMode 之前，忘记为在主题 item 中配置如下属性值，导致一进入 ActionMode 状态，程序立刻崩溃。
+
+```xml
+<item name="windowSplitActionBar">true</item>
+```
+
+### setIcon 方法无效
+
+- 直接调用 ActionBar 中的 setIcon 方法设置 Icon 图标无效，其原因是，若要使设置的 Icon 生效，需要关闭 DISPLAY_HOME_AS_UP 同时开启 DISPLAY_SHOW_HOME，与此同时，要注意，Icon 和的 Logo 如果同时进行了设置，并且开启了 DISPLAY_USE_LOGO，那么只有 Logo 生效。
+
+```java
+// 先关闭 DISPLAY_HOME_AS_UP, 然后开启 DISPLAY_SHOW_HOME
+actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_HOME);
+// 接着设置 Icon 图标
+actionBar.setIcon(R.drawable.xxx);
+```
+
+### setLogo 方法无效
+
+- 直接调用 ActionBar 中的 setLogo 设置 logo 无效，正确操作是需要关闭 DISPLAY_HOME_AS_UP，开启 DISPLAY_SHOW_HOME 和 DISPLAY_USE_LOGO，如下：
+
+```java
+// 先关闭 DISPLAY_HOME_AS_UP, 然后开启 DISPLAY_SHOW_HOME 和 DISPLAY_USE_LOGO
+actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_HOME | ActionBar.DISPLAY_USE_LOGO);
+// 接着设置 Logo
+actionBar.setLogo(R.drawable.xxx);
+```
+
+### 左上角设置图标后点击无效
+
+- 某些业务场景下，默认的箭头无法满足需求，要自定义左上角的图标，设置完左上角图标后，发现点击图标后，无法响应点击事件，这个时候需要调用如下方法，才可让设置的左上角图标可响应点击事件。
+
+```java
+actionBar.setHomeButtonEnabled(true);
+```
+
+### 如何更改页面左上角返回箭头图标颜色
+
+只需要在 Activity / Fragment 主题中覆盖下面的属性，然后复制一份 MIUIX 默认的箭头图标 drawable 资源更改掉里面的颜色值即可
+
+```xml
+<item name="android:homeAsUpIndicator">@drawable/miuix_action_icon_back_light_xxx</item>
+```
+
+例如复制 MIUIX 默认箭头图标后，更改颜色值[红色加粗位置]（自定义时需注意 light & dark 两种情况），具体按压透明度更改如下 app:XXXAlpha 数值更改
+
+```xml
+<drawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    class="miuix.theme.ActionIconDrawable"
+    android:width="26dp"
+    android:height="26dp"
+    android:autoMirrored="true"
+    android:viewportWidth="26"
+    android:viewportHeight="26"
+    app:actionIconDisabledAlpha="0.3"
+    app:actionIconNormalAlpha="0.8"
+    app:actionIconPressedAlpha="0.5"
+    app:actionIconWidth="@dimen/miuix_theme_title_button_width"
+    app:actionIconHeight="@dimen/miuix_theme_title_button_height"
+    tools:targetApi="n">
+    <path
+        android:fillAlpha="1"
+        android:fillColor="#00ff00"
+        android:pathData="M4.8009,12.2L10.1423,6.8586C10.3003,6.7006 10.3793,6.6216 10.4206,6.5359C10.4945,6.3823 10.4945,6.2035 10.4206,6.0499C10.3793,5.9642 10.3003,5.8852 10.1423,5.7272C9.9843,5.5692 9.9053,5.4902 9.8196,5.4489C9.6661,5.375 9.4872,5.375 9.3337,5.4489C9.2479,5.4902 9.169,5.5692 9.011,5.7272L2.3833,12.3548L2.3817,12.3564C2.373,12.3651 2.3383,12.3995 2.3072,12.4361C2.2675,12.4829 2.1895,12.5826 2.1412,12.7311C2.0844,12.9059 2.0844,13.0942 2.1412,13.2689C2.1895,13.4174 2.2675,13.5171 2.3072,13.564C2.3383,13.6006 2.373,13.6349 2.3817,13.6436L2.3833,13.6452L9.011,20.2728C9.169,20.4308 9.2479,20.5098 9.3337,20.5511C9.4872,20.625 9.6661,20.625 9.8196,20.5511C9.9053,20.5098 9.9843,20.4308 10.1423,20.2728C10.3003,20.1148 10.3793,20.0358 10.4206,19.9501C10.4945,19.7966 10.4945,19.6177 10.4206,19.4642C10.3793,19.3784 10.3003,19.2994 10.1423,19.1414L4.8009,13.8L23.0919,13.8C23.3133,13.8 23.424,13.8 23.5131,13.7693C23.6764,13.7129 23.8048,13.5846 23.8611,13.4212C23.8919,13.3321 23.8919,13.2214 23.8919,13C23.8919,12.7786 23.8919,12.6679 23.8611,12.5788C23.8048,12.4155 23.6764,12.2871 23.5131,12.2308C23.424,12.2 23.3133,12.2 23.0919,12.2L4.8009,12.2Z" />
+</drawable>
+```
+
+## API
+
+[ActionBar](https://mi.feishu.cn/wiki/Eo27wieSeib1r3krxL7cNnWRnfd)

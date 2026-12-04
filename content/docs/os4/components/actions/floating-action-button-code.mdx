@@ -1,0 +1,307 @@
+---
+title: 行动操作按钮 · 代码
+description: ActionSheet 工程接入说明——陈列型、指向型与 AlertDialog 兼容
+status: stable
+platforms: [android]
+---
+
+## 简介
+
+ActionSheet 对应到业务场景可以理解为是 AlertDialog 中普通列表弹窗的替换应用。
+
+<SpecImageGrid
+  cols={3}
+  items={[
+    {
+      src: '/media/os4/components/actions/actionsheet-button/code/intro-1.png',
+      alt: 'ActionSheet 示例 1',
+    },
+    {
+      src: '/media/os4/components/actions/actionsheet-button/code/intro-2.png',
+      alt: 'ActionSheet 示例 2',
+    },
+    {
+      src: '/media/os4/components/actions/actionsheet-button/code/intro-3.png',
+      alt: 'ActionSheet 示例 3',
+    },
+  ]}
+/>
+
+## 结构
+
+内容主要包含如下几个部分：
+
+1. 提示文案（Message）
+2. 操作项（Action Item）
+3. 取消项（Separate Item）
+
+其中包含 2 种形态。在 Pad 并且窗口宽度大于 `747dp` 时，才会显示指向类型的形态。
+
+若业务侧需要显示指向类型形态的 ActionSheet，则需要在创建时传入 AnchorView 进行显示位置定位。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/actionsheet-button/code/structure-1.png',
+      alt: 'ActionSheet 结构 1',
+    },
+    {
+      src: '/media/os4/components/actions/actionsheet-button/code/structure-2.png',
+      alt: 'ActionSheet 结构 2',
+    },
+  ]}
+/>
+
+## 接口
+
+ActionSheet 使用 Builder 方式构建。
+
+```java
+// 设置正文提示文案 message
+public Builder setMessage(CharSequence message)
+
+// 设置底部取消分隔 Item 的文案
+public Builder setSeparateText(CharSequence text)
+
+// 设置操作列表项和点击事件
+public Builder setActionItems(@ArrayRes int itemsId, DialogInterface.OnClickListener clickListener)
+
+public Builder setActionItems(CharSequence[] actionItems, DialogInterface.OnClickListener clickListener)
+
+public Builder setActionItems(CharSequence[] actionItems, ActionSheet.ActionSheetItemType[] itemTypes,
+        DialogInterface.OnClickListener clickListener)
+
+// 设置动画执行监听
+public Builder setShowAnimListener(AlertDialog.OnDialogShowAnimListener showAnimListener)
+
+// 设置 onShowListener
+public Builder setOnShowListener(DialogInterface.OnShowListener onShowListener)
+
+// 设置 onDismissListener
+public Builder setOnDismissListener(DialogInterface.OnDismissListener onDismissListener)
+
+// 设置 onCancelListener
+public Builder setOnCancelListener(DialogInterface.OnCancelListener onCancelListener)
+
+// 设置 onKeyListener
+public Builder setOnKeyListener(DialogInterface.OnKeyListener onKeyListener)
+
+// 设置分隔 Item 的点击事件
+public Builder setSeparateClickListener(DialogInterface.OnClickListener clickListener)
+
+// 指定 AnchorView，用于计算指向类型 ArrowActionSheet 的显示位置
+public Builder setAnchorView(View anchorView)
+
+// 指定指向类型 ArrowActionSheet 的箭头方向类型（通过 ArrowMode 可以访问 12 种箭头类型）
+public Builder setArrowMode(ArrowMode arrowMode)
+
+// 设置是否开启 show 动画
+public Builder setEnableEnterAnim(boolean enableEnterAnim)
+
+// 设置是否开启 show 时候的振感
+public Builder setHapticFeedbackEnabled(boolean hapticFeedbackEnabled)
+
+// 是否开启点击背景压黑区域不关闭特性
+public Builder setCanceledOnTouchOutside(boolean canceledOnTouchOutside)
+
+// 在显示 ArrowActionSheet 指向类型的 ActionSheet 时进行显示位置的偏移设置
+public Builder setArrowActionOffset(Point arrowActionOffset)
+
+// 设置操作列表的 Adapter
+public Builder setListViewAdapter(ListAdapter listAdapter)
+
+// 创建 ActionSheet
+public IActionSheet create()
+
+// 直接显示 ActionSheet
+public IActionSheet show()
+```
+
+指向类型的 ArrowActionSheet 的箭头方向有如下 12 种（`ARROW_MODE_NONE` 除外）：
+
+```java
+public enum ArrowMode {
+    ARROW_TOP_MODE,
+    ARROW_TOP_LEFT_MODE,
+    ARROW_TOP_RIGHT_MODE,
+    ARROW_LEFT_TOP_MODE,
+    ARROW_LEFT_BOTTOM_MODE,
+    ARROW_BOTTOM_MODE,
+    ARROW_BOTTOM_LEFT_MODE,
+    ARROW_BOTTOM_RIGHT_MODE,
+    ARROW_RIGHT_TOP_MODE,
+    ARROW_RIGHT_BOTTOM_MODE,
+    ARROW_LEFT_MODE,
+    ARROW_RIGHT_MODE,
+    ARROW_MODE_NONE,
+}
+```
+
+ActionSheet 创建完成后，提供的接口：
+
+```java
+// 创建 ActionSheet
+ActionSheet.IActionSheet actionSheet = builder.create();
+
+// 提供的接口如下：
+// 获取 listview
+ListView getListView();
+// 获取 messageView
+TextView getMessageView();
+// 获取 separateView
+TextView getSeparateView();
+// 显示
+void show();
+// 关闭
+void dismiss();
+// 不带动画的关闭
+void dismissWithoutAnimation();
+```
+
+指向类型的效果如下：
+
+<SpecImageGrid
+  cols={3}
+  items={[
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-01.jpg', alt: '指向类型 1' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-02.jpg', alt: '指向类型 2' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-03.jpg', alt: '指向类型 3' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-04.jpg', alt: '指向类型 4' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-05.jpg', alt: '指向类型 5' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-06.jpg', alt: '指向类型 6' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-07.jpg', alt: '指向类型 7' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-08.jpg', alt: '指向类型 8' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-09.jpg', alt: '指向类型 9' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-10.jpg', alt: '指向类型 10' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-11.jpg', alt: '指向类型 11' },
+    { src: '/media/os4/components/actions/actionsheet-button/code/arrow-12.jpg', alt: '指向类型 12' },
+  ]}
+/>
+
+## 使用
+
+### AlertDialog 中兼容使用
+
+AlertDialog 中针对普通列表弹窗进行了接口兼容。在 OS3 中如果调用 AlertDialog 的 `setItems()` 接口创建显示普通列表弹窗，则自动切换显示为上述陈列类型的 ActionSheet。
+
+```java
+// 在 OS3 版本的 ROM 无需调用新接口即可实现
+// 若非 OS3 版本 ROM 下若需要在创建普通列表弹窗时则需要调用如下接口进行开启
+// builder.setActionSheetEnabled(true)
+
+AlertDialog.Builder builder = new AlertDialog.Builder(context);
+// 可手动开启显示 ActionSheet 形态
+builder.setActionSheetEnabled(true);
+builder.setTitle("是否保存草稿?");
+// 调用 setTitle 或者 setMessage（2 者选其 1）都可以设置 ActionSheet 的提示信息文案
+// builder.setMessage("是否保存草稿?");
+// 调用 setItems 设置 ActionSheet 的操作列表项
+builder.setItems(new CharSequence[]{
+        "保存草稿", "删除草稿"
+}, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(contextThemeWrapper, "点击第 " + which + " 个 Item", Toast.LENGTH_SHORT).show();
+    }
+});
+// 通过调用 setNegativeButton() 方法设置底部分隔 Item 的文案以及点击事件
+builder.setNegativeButton("退出编辑", new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(contextThemeWrapper, "点击取消", Toast.LENGTH_SHORT).show();
+    }
+});
+AlertDialog dialog = builder.show();
+```
+
+![AlertDialog 兼容为 ActionSheet](/media/os4/components/actions/actionsheet-button/code/alert-dialog.jpg)
+
+### 指向类型 ArrowActionSheet
+
+```java
+ActionSheet.Builder builder = new ActionSheet.Builder(this);
+
+builder.setMessage("选择设置头像的方式");
+
+builder.setActionItems(items1, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(ArrowActionSheetDemoActivity.this, "clicked " + which, Toast.LENGTH_SHORT).show();
+    }
+});
+
+// 如果想要显示指向类型的形态 ActionSheet 需要指定 AnchorView 和 arrowMode
+builder.setAnchorView(anchor);
+builder.setArrowMode(mode);
+
+builder.setShowAnimListener(new AlertDialog.OnDialogShowAnimListener() {
+    @Override
+    public void onShowAnimComplete() {
+        Log.d("ActionSheetTest", "onShowAnimComplete: ==> 动画执行结束");
+    }
+
+    @Override
+    public void onShowAnimStart() {
+        Log.d("ActionSheetTest", "onShowAnimStart: ==> 动画开始执行");
+    }
+});
+
+builder.setOnShowListener(new DialogInterface.OnShowListener() {
+    @Override
+    public void onShow(DialogInterface dialog) {
+        Log.d("ActionSheetTest", "onShow: ==> 执行 on show listener");
+    }
+});
+
+builder.setOnDismissListener(new DialogInterface.OnDismissListener() {
+    @Override
+    public void onDismiss(DialogInterface dialog) {
+        Log.d("ActionSheetTest", "onDismiss: ==> 执行 on dismiss listener");
+    }
+});
+
+ActionSheet.IActionSheet actionSheet = builder.create();
+actionSheet.show();
+```
+
+### 陈列型 AlertActionSheet
+
+```java
+ActionSheet.Builder builder = new ActionSheet.Builder(this);
+builder.setActionItems(items1, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(AlertActionSheetDemoActivity.this, "clicked " + which, Toast.LENGTH_SHORT).show();
+    }
+});
+// 设置分隔 Item 文案
+builder.setSeparateText("取消");
+builder.setSeparateClickListener(new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(AlertActionSheetDemoActivity.this, "点击取消", Toast.LENGTH_SHORT).show();
+    }
+});
+ActionSheet.IActionSheet actionSheet = builder.create();
+actionSheet.show();
+// 或者直接调用 builder.show() 进行显示
+```
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/actionsheet-button/code/list-1.jpg',
+      alt: '陈列型 ActionSheet 1',
+    },
+    {
+      src: '/media/os4/components/actions/actionsheet-button/code/list-2.jpg',
+      alt: '陈列型 ActionSheet 2',
+    },
+  ]}
+/>
+
+### 形态切换
+
+ActionSheet 默认存在两种形态。在满足窗口宽度 `windowWidth >= 747dp`，并且设置了 Anchor 和 ArrowMode 的情况下，进行多窗口切换时会动态进行两种形态之间的切换。
+
+若业务侧需要进行 2 种形态之间的切换，则务必设置 anchor 和 arrowMode。

@@ -1,0 +1,370 @@
+---
+title: 工具栏 · 代码
+description: ActionMenu / ActionMode 工程接入说明——底部菜单样式、常驻菜单与编辑模式
+platforms: [android]
+---
+
+## 一、底部菜单样式
+
+### 基本功能介绍
+
+OS4 上均需要设置为 `suspension`，因为 OS4 都是悬浮样式。
+
+底部菜单目前有居底和悬浮两种样式。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/bottom-toolbar/code/bottom.jpg',
+      alt: '底部模式',
+      caption: '底部模式（bottom）',
+    },
+    {
+      src: '/media/os4/components/navigation/bottom-toolbar/code/suspension.jpg',
+      alt: '悬浮模式',
+      caption: '悬浮模式（suspension）',
+    },
+  ]}
+/>
+
+### 底部菜单样式配置方式
+
+#### 方式一：通过主题进行配置
+
+```xml
+<style name="Theme">
+    <!-- Menu styles -->
+    <item name="bottomMenuMode">bottom</item>
+</style>
+```
+
+```xml
+<attr name="bottomMenuMode" format="enum">
+    <enum name="autoContent" value="0" />
+    <enum name="autoDetail" value="1" />
+    <enum name="bottom" value="2" />
+    <enum name="suspension" value="3" />
+</attr>
+```
+
+`bottomMenuMode` 属性有四个可选值，其中业务只要关注 `bottom`、`suspension`。`bottom` 为居底模式，`suspension` 为悬浮模式。其他两种为三栏架构中用于底部菜单动态变化的。
+
+#### 方式二：调用 setBottomMenuMode 接口
+
+在 `miuix.appcompat.app.AppCompatActivity`、`miuix.appcompat.app.Fragment` 调用如下方法。
+
+```java
+public void setBottomMenuMode(@BottomMenuMode int bottomMenuMode)
+```
+
+```java
+@Retention(SOURCE)
+@IntDef({BottomMenuMode.AUTO_CONTENT, BottomMenuMode.AUTO_DETAIL, BottomMenuMode.BOTTOM, BottomMenuMode.SUSPENSION})
+public @interface BottomMenuMode {
+    int AUTO_CONTENT = 0;
+    int AUTO_DETAIL = 1;
+    int BOTTOM = 2;
+    int SUSPENSION = 3;
+}
+```
+
+`BottomMenuMode` 有四个值，其中业务只要关注 `BottomMenuMode.BOTTOM`、`BottomMenuMode.SUSPENSION`。`BottomMenuMode.BOTTOM` 为居底模式，`BottomMenuMode.SUSPENSION` 为悬浮模式。其他两种为三栏架构中用于底部菜单动态变化的。
+
+### 底部菜单背景更改
+
+在主题里配置 `responsiveActionMenuViewStyle` 即可。
+
+```xml
+<style name="Theme">
+    <item name="responsiveActionMenuViewStyle">@style/xxx</item><!-- 业务自己定义的样式 -->
+</style>
+```
+
+Light：
+
+```xml
+<style name="xxxx" parent="Widget.ResponsiveActionMenuView.Light">
+    <!-- 配置在浅色模式下需要的色值 -->
+    <!-- 悬浮菜单背景 -->
+    <item name="suspendMenuBackground">@color/miuix_color_red_dark_level1</item>
+    <!-- 居底菜单背景 -->
+    <item name="bottomMenuBackground">@color/miuix_color_red_dark_level1</item>
+</style>
+```
+
+Dark：
+
+```xml
+<style name="xxxx" parent="Widget.ResponsiveActionMenuView.Dark">
+    <!-- 配置在深色模式下需要的色值 -->
+    <item name="suspendMenuBackground">@color/miuix_color_red_dark_level1</item>
+    <item name="bottomMenuBackground">@color/miuix_color_red_dark_level1</item>
+</style>
+```
+
+```xml
+<declare-styleable name="ResponsiveActionMenuView">
+    <!--悬浮菜单背景-->
+    <attr name="suspendMenuBackground" format="reference|color" />
+    <!--居底菜单背景-->
+    <attr name="bottomMenuBackground" format="reference|color" />
+</declare-styleable>
+```
+
+`suspendMenuBackground` 为悬浮菜单背景，支持色值和 Drawable。
+
+`bottomMenuBackground` 为居底菜单背景，支持色值和 Drawable。
+
+### 菜单条目最大个数配置方式
+
+#### 方式一：主题配置
+
+```xml
+<style name="Theme">
+    <item name="actionMenuItemLimit">@integer/abc_max_action_buttons</item>
+</style>
+```
+
+#### 方式二：调用 setActionMenuItemLimit 接口
+
+`miuix.appcompat.app.AppCompatActivity` 中：
+
+```java
+ActionBar actionBar = getAppCompatActionBar();
+if (actionBar != null) {
+    actionBar.setActionMenuItemLimit(limit);
+}
+```
+
+`miuix.appcompat.app.Fragment` 中：
+
+```java
+ActionBar actionBar = getActionBar();
+if (actionBar != null) {
+    actionBar.setActionMenuItemLimit(limit);
+}
+```
+
+**注意：**
+
+1. 如果业务已经采用三栏架构，没有特殊需求的话，以上配置都不需要额外配置，三栏主题已经配置好底部菜单样式。
+2. 新的底部菜单字体为固定大小，不跟随系统变化。
+
+## 二、常驻底部菜单的接入和使用
+
+以下说明适用于所有 Miuix Activity 和 Fragment。
+
+### 配置主题，开启常驻菜单
+
+常驻底部菜单需要新增主题配置来开启，示例如下：
+
+```xml
+<style name="Theme.BottomSplitMenu" parent="Theme.DayNight">
+    <!-- 开启底部常驻菜单 -->
+    <item name="windowSplitActionBar">true</item>
+</style>
+```
+
+### 创建菜单配置文件
+
+在 `res/menu` 下定义菜单配置文件 `my_menu.xml`。整套 menu 配置细节和原生 Android 基本一致。
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/*
+ * Copyright (C) 2013, Xiaomi Inc. All rights reserved.
+ */
+-->
+<!-- CODE-BEGIN -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu1"
+        android:contentDescription="@string/search_text_hint"
+        android:icon="@drawable/sample_action_button_add_secret"
+        android:showAsAction="ifRoom"
+        android:title="menu1" />
+
+    <item
+        android:id="@+id/menu2"
+        android:icon="@drawable/sample_appcompat_action_button_blacklist"
+        android:showAsAction="always"
+        android:title="menu2" />
+
+    <item
+        android:id="@+id/menu2"
+        android:icon="@drawable/sample_appcompat_action_button_copy"
+        android:orderInCategory="1"
+        android:showAsAction="always"
+        android:title="menu3" />
+</menu>
+<!-- CODE-END -->
+```
+
+### 使用菜单配置文件
+
+在 MIUIX 的 `Activity` 或者 `Fragment` 的 `onCreateOptionsMenu` 回调中配置菜单。
+
+```java
+@Override
+public boolean onCreateOptionsMenu(Menu menu) {
+    getMenuInflater().inflate(R.menu.my_menu, menu);
+    return true;
+}
+```
+
+### 设置菜单点击事件
+
+菜单点击在回调 `onOptionsItemSelected` 中处理。
+
+```java
+@Override
+public boolean onOptionsItemSelected(MenuItem item) {
+    switch (item.getItemId()) {
+        case R.id.menu1:
+            // 菜单 1 的点击事件
+            return true;
+        case R.id.menu2:
+            // 菜单 2 的点击事件
+            return true;
+        case R.id.menu3:
+            // 菜单 3 的点击事件
+            return true;
+        default:
+            return false;
+    }
+}
+```
+
+### 菜单加载完成的回调
+
+当业务需要在菜单加载完成（`MenuView` 被添加到布局中并显示）后进行一些 UI 操作，比如菜单加载后对指定某个菜单项显示引导气泡。
+
+针对这样的场景，MIUIX 新增了回调 `onOptionsMenuViewAdded`：
+
+```java
+@Override
+public void onOptionsMenuViewAdded(Menu splitMenu, Menu endMenu) {
+    super.onOptionsMenuViewAdded(splitMenu, endMenu);
+    try {
+        if (endMenu != null) {
+            MenuItemImpl item = (MenuItemImpl) splitMenu.findItem(R.id.menu_01);
+            View itemView = item.getView();
+            final GuidePopupWindow topLeftWindow = new GuidePopupWindow(getActivity());
+            topLeftWindow.setArrowMode(GuidePopupWindow.ARROW_TOP_RIGHT_MODE);
+            topLeftWindow.setGuideText("在 onOptionsMenuViewAdded 回调中弹出引导气泡");
+            topLeftWindow.show(itemView, 0, 0, true);
+        }
+    } catch (Exception e) {
+        Log.d("EndActionTest", "onOptionsMenuViewAdded exception: " + e);
+    }
+}
+```
+
+## 三、编辑模式底部菜单的接入和使用
+
+编辑模式下底部菜单使用方式和常驻底部菜单不同，整体围绕 Android SDK 的 `ActionMode` 进行配置和使用。
+
+只有该界面对应的主题启用了 `ActionBar`（标题栏），该界面才具备 `ActionMode` 能力。配置了 `NoTitle`、`NoActionBar` 类主题的 `Activity` 和 `Fragment` 不具备 `ActionMode` 能力。
+
+### 配置主题
+
+编辑模式下的底部菜单不需要额外配置主题属性。
+
+### 启动编辑模式
+
+通常对列表长按时进入编辑模式，来处理多选交互：
+
+```java
+private View itemView; // 存在一个控件
+private ActionMode mEditActionMode;
+
+itemView.setOnLongClickListener(new View.OnLongClickListener() {
+    @Override
+    public boolean onLongClick(View v) {
+        if (mEditActionMode == null) {
+            // mEditActionMode 为空表示未进入编辑模式
+            // 因此通过 startActionMode 启动编辑模式
+            startActionMode(new CustomActionModeCallback());
+        }
+        return false;
+    }
+});
+```
+
+### 编辑模式菜单配置和点击事件
+
+编辑菜单需要通过实现 `ActionMode.Callback` 接口进行配置，如上面的 `CustomActionModeCallback`。实现 `onCreateActionMode` 配置菜单，实现 `onActionItemClicked` 配置菜单点击事件，实现 `onDestroyActionMode` 处理退出编辑模式时的业务逻辑：
+
+```java
+// 可以是 Activity 或者 Fragment 的内部类
+private class CustomActionModeCallback implements ActionMode.Callback {
+
+    // 进入编辑模式，通常需要配置编辑模式下的标题和菜单
+    @Override
+    public boolean onCreateActionMode(ActionMode actionMode, Menu menu) {
+        mEditActionMode = actionMode;
+        // 配置编辑模式标题
+        mEditActionMode.setTitle("Editting Mode!");
+        // 配置编辑模式各菜单
+        Drawable icon1 = AttributeResolver.resolveDrawable(EditActionModeDemo.this, R.attr.actionBarCopyIcon);
+        menu.add(Menu.NONE, COPY, Menu.NONE, "copy")
+                .setIcon(icon1)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        Drawable icon2 = AttributeResolver.resolveDrawable(EditActionModeDemo.this, R.attr.actionBarCutIcon);
+        menu.add(Menu.NONE, CUT, Menu.NONE, "cut")
+                .setIcon(icon2)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        Drawable icon3 = AttributeResolver.resolveDrawable(EditActionModeDemo.this, R.attr.actionBarPasteIcon);
+        menu.add(Menu.NONE, PASTE, Menu.NONE, "paste")
+                .setIcon(icon3)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        Drawable icon4 = AttributeResolver.resolveDrawable(EditActionModeDemo.this, R.attr.actionBarDeleteIcon);
+        menu.add(Menu.NONE, DELETE, Menu.NONE, "delete")
+                .setIcon(icon4)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        menu.add(Menu.NONE, DELETE, Menu.NONE, "m1")
+                .setIcon(R.drawable.miuix_action_icon_delete_light)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        menu.add(Menu.NONE, DELETE, Menu.NONE, "m2")
+                .setIcon(R.drawable.miuix_action_icon_delete_light)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        return true;
+    }
+
+    @Override
+    public boolean onPrepareActionMode(ActionMode actionMode, Menu menu) {
+        return true;
+    }
+
+    // 菜单点击回调，通过传入的 actionMode 和 menuItem 进行区分点击事件逻辑
+    @Override
+    public boolean onActionItemClicked(ActionMode actionMode, MenuItem menuItem) {
+        String text;
+        // button1 默认为退出按钮
+        if (menuItem.getItemId() == android.R.id.button1) { // cancel
+            // 退出编辑模式
+            actionMode.finish();
+            text = "Finish Edit Mode";
+        // button2 默认为全选和取消全选或者确认等按钮
+        } else if (menuItem.getItemId() == android.R.id.button2) { // select/unselect all
+            // 根据当前界面状态，切换全选和取消全选
+            mSelectAll = !mSelectAll;
+            text = mSelectAll ? "UnSelect All" : "Select All";
+            updateEditActionModeButtonInfo((EditActionMode) actionMode, mSelectAll);
+        } else {
+            text = (String) menuItem.getTitle();
+        }
+        return true;
+    }
+
+    // 退出编辑模式
+    @Override
+    public void onDestroyActionMode(ActionMode actionMode) {
+        mEditActionMode = null;
+    }
+}
+```
+
+## 四、顶部菜单（右上角菜单 ImmersionMenu）的接入和使用

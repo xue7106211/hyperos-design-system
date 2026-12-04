@@ -1,0 +1,235 @@
+---
+title: 索引条 · 代码
+description: AlphabetIndexer 工程接入说明——与列表联动、分组定位与可见字母
+platforms: [android]
+---
+
+## 控件简介
+
+可以根据列表内容首字母进行分组，同时根据索引条滑动快速定位到指定部分的内容。
+
+![AlphabetIndexer](/media/os4/components/navigation/index-bar/code/overview.png)
+
+## 使用方式
+
+### 布局引入
+
+该控件一般结合 ListView 或者 RecyclerView 一起使用。需要注意 AlphabetIndexer 控件的父容器务必是 `FrameLayout`。
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="50dp"
+            android:layout_width="match_parent"
+            android:layout_height="70dp">
+            <Button
+                android:id="@+id/addButton"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="点击新增数据"
+                android:textSize="14sp"
+                android:layout_marginEnd="10dp" />
+            <EditText
+                android:id="@+id/whichAlphabet"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:hint="请输入大写字母" />
+        </LinearLayout>
+        <miuix.springback.view.SpringBackLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:scrollableView="@id/list">
+
+            <miuix.recyclerview.widget.RecyclerView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scrollbars="none" />
+        </miuix.springback.view.SpringBackLayout>
+    </LinearLayout>
+    <miuix.miuixbasewidget.widget.AlphabetIndexer
+        android:id="@+id/indexer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        style="?attr/miuixAppcompatAlphabetIndexerStyle"
+        android:visibility="gone"
+        app:miuixAppcompatIndexerTable="@array/alphabet_table_with_starred" />
+</FrameLayout>
+```
+
+（1）在 xml 布局中引入 AlphabetIndexer 标签后，务必指定其对应的 style 为 miuix 主题中提供的 `?attr/miuixAppcompatAlphabetIndexerStyle`。
+
+（2）同时可根据具体业务需求指定右侧显示的字母列表。MIUIX 默认共提供两种选择：
+
+1. `@array/alphabet_table`：该字母表不包含 `!` 符号，仅包含例如英文环境下 `A-Z` 与 `#`。
+2. `@array/alphabet_table_with_starred`：该字母表包含 `!` 符号，例如英文环境下 `!`、`A-Z` 与 `#`。
+
+### 逻辑处理
+
+（1）通过 id 获取到 AlphabetIndexer 和 ListView 对象：
+
+```java
+// 获取 alphabetIndexer
+mAlphabetIndexer = findViewById(R.id.indexer);
+
+// 获取 recyclerView 对象
+mListView = findViewById(R.id.list);
+LinearLayoutManager manager = new LinearLayoutManager(this);
+// 构建 layoutManager，后续用于进行列表滚动监听
+mListView.setLayoutManager(manager);
+mListView.setAdapter(mAdapter);
+```
+
+（2）设置分组索引 SectionIndexer：
+
+```java
+// 需要注意 SectionIndexer 这个类来自
+// import android.widget.SectionIndexer;
+
+mAlphabetIndexer.setSectionIndexer(new SectionIndexer() {
+    @Override
+    public Object[] getSections() {
+        // 这里的 ALPHA_SECTIONS 含义是索引条中可见的字母表 String[] 数组
+        // 一般情况下，获取的方式可以直接读取 MIUIX 提供的数组资源，其对应 xml 布局中
+        // 配置的 app:miuixAppcompatIndexerTable="@array/alphabet_table_with_starred" 属性
+        // 获取方式例如：
+        // ALPHA_SECTIONS = getResources().getStringArray(R.array.alphabet_table_with_starred);
+        return ALPHA_SECTIONS;
+    }
+
+    @Override
+    public int getPositionForSection(int i) {
+        // 此处为通过当前手动选择索引条某个字母在字母列表中的 position 位置，定位需要滑动到列表中的
+        // 哪个列表项的具体位置。其中 i = 字母表的下标索引【例如：A,B,C ~ Z】，若 B 则返回 i = 1【下标从 0 开始】
+        // 最终返回值为与匹配字母相对应的分组的首个列表项的 pos 位置
+        // 例如选中的是 B 这个字母，那么返回的是以 B 开头的首个列表项在 ListView 中的 pos 位置
+        return i * ALPHA_PER;
+    }
+
+    @Override
+    public int getSectionForPosition(int i) {
+        // 此处为通过列表项 position 位置定位哪个字母分组的计算逻辑（业务根据自身数据特性实现）
+        // 其中入参 i 是当前列表第一个可见列表项在 ListView 中的 position 位置
+        // 一般情况下，i = layoutManager.findFirstVisibleItemPosition()
+        // 最终返回值为命中字母在字母表中的下标位置，例如 [A, B, C ~ Z]，若命中 B，则返回应该是 1【下标从 0 开始】
+        return i / ALPHA_PER;
+    }
+});
+```
+
+（3）设置适配器 `AlphabetIndexer.Adapter`：
+
+```java
+mAlphabetIndexer.attach(new AlphabetIndexer.Adapter() {
+    @Override
+    public int getFirstVisibleItemPosition() {
+        // 拿到第一个可见列表项在 ListView 中的位置
+        // 若以 RecyclerView 为例，这里的 manager 对象就是 LinearLayoutManager 对象
+        return manager.findFirstVisibleItemPosition();
+    }
+
+    @Override
+    public int getListHeaderCount() {
+        // 获取 listHeaderCount 个数，主要用于内部计算 ListView 第一个可见 Item 位置进行
+        // SectionIndexer.getSectionForPosition() 方法的回调
+        return 0;
+    }
+
+    @Override
+    public int getItemCount() {
+        // 获取 ListView 的 Item 数量
+        return manager.getItemCount();
+    }
+
+    @Override
+    public void scrollToPosition(int position) {
+        // 用于控制 ListView 滑动到指定的 position 位置
+        manager.scrollToPositionWithOffset(position, 0);
+    }
+
+    @Override
+    public void stopScroll() {
+        // 用于停止滑动
+        mListView.stopScroll();
+    }
+});
+```
+
+（4）进行列表滚动监听。
+
+索引条有一个滑动选中的效果：滑动 ListView 列表时，若列表首个可见 Item 属于哪个字母分类，那么右侧的索引条就会根据上述业务实现的 SectionIndexer 中计算逻辑匹配到右侧索引条的字母，并切换蓝色高亮选中效果。这个效果需要监听列表的滚动，然后触发选中逻辑：
+
+```java
+mListView.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+    @Override
+    public void onScrollStateChanged(@NonNull androidx.recyclerview.widget.RecyclerView recyclerView, int newState) {
+        // 将滚动状态同步给 AlphabetIndexer
+        mAlphabetIndexer.onScrollStateChanged(newState);
+    }
+
+    @Override
+    public void onScrolled(@NonNull androidx.recyclerview.widget.RecyclerView recyclerView, int dx, int dy) {
+        // 同步触发 AlphabetIndexer 的滚动状态逻辑，实现滚动选中效果
+        mAlphabetIndexer.onScrolled(dx, dy);
+    }
+});
+```
+
+以上详细使用步骤可见 MIUIX Sample 模块中的 Demo 示例：
+
+- 仓库地址：`https://gerrit.pt.mioffice.cn/admin/repos/miui/sdk/libraries/miuix,general`
+- 项目模块：`sample`
+- 分支：`master`
+- 代码位置：`AlphabetIndexerDemo` 类
+
+### 特殊接口使用
+
+若业务侧希望右侧字母索引条仅仅显示在左侧列表中一定有匹配列表 Item 的字母：左侧列表中不存在与之匹配的字母，则该字母不显示。例如左侧列表中没有以 D 开头的列表内容，那么 D 就不显示。
+
+（1）调用接口开启配置开关：
+
+```java
+// 开启开关，则业务侧指定在 SectionIndexer#getSections() 返回的索引字母数组作为索引条显示的字母表
+// 借此业务侧就可以根据实际情况动态更新这个返回的索引字母数组内容
+mAlphabetIndexer.setSectionsAsIndexesEnabled(true);
+```
+
+（2）若 `SectionIndexer#getSections()` 方法中返回的索引字母数组内容发生变更，需调用如下方法刷新索引条：
+
+```java
+mAlphabetIndexer.updateVisibleIndexes();
+```
+
+（3）字母索引条若可以动态发生变化，可能会遇到极端情况：当列表内容为空、没有任何内容时，右侧索引条就会出现没有任何字母的情况。这种极端情况需要业务进行索引条的隐藏。
+
+（4）若列表内容较少，例如仅出现 A 和 B 这 2 个字母匹配的列表项，那么索引条中可能就会出现仅仅显示 2 个字母的情况。若在视觉上不符合预期，业务侧可以通过接口设置默认显示的最少字母表。默认情况下当 ListView 中没有内容时，保留 `!` 和 `#` 这 2 个字母符号。业务也可以通过如下接口指定最少显示的字母表数组：
+
+```java
+// 需要注意的是，传入的数组中务必按照字母顺序排序
+// 如果是 ! 符号务必放在第一个，如果是 # 符号务必放在最后一个，其他字母则按照字母顺序排序
+mAlphabetIndexer.setMinVisibleIndexes(new String[] {"!", "A", "B", "C", "#"});
+```
+
+以上介绍在 MIUIX Sample 模块 Demo 的对应示例如下：
+
+- 仓库地址：`https://gerrit.pt.mioffice.cn/admin/repos/miui/sdk/libraries/miuix,general`
+- 项目模块：`sample`
+- 分支：`master`
+- 代码位置：`AlphabetIndexerDataChanged` 类
+
+## 常见问题
+
+待补充

@@ -1,0 +1,165 @@
+---
+title: 信息提示条 · 代码
+description: MessageView 工程接入说明——主题色、前后图标与关闭回调
+status: stable
+platforms: [android]
+---
+
+## 简介
+
+可配置前后 Icon 的多色信息提示框。
+
+![MessageView](/media/os4/components/containers/noticebar/code/overview.png)
+
+## 主题配置
+
+### 默认颜色
+
+![四种主题色](/media/os4/components/containers/noticebar/code/themes.png)
+
+四种主题分别为：
+
+```xml
+style="@style/Widget.MessageView.Default.DayNight"
+style="@style/Widget.MessageView.Warning.DayNight"
+style="@style/Widget.MessageView.Error.DayNight"
+style="@style/Widget.MessageView.Guide.DayNight"
+```
+
+### 自定义文字、背景颜色
+
+可通过配置 `android:textColor` 和 `android:background` 修改文字和背景颜色。
+
+Java 侧支持 `setTextColor(int color)` 和 `setTextColorResource(@ColorRes int colorId)` 修改文字颜色。
+
+## 使用介绍
+
+### 不带前后 Icon
+
+![不带前后图标](/media/os4/components/containers/noticebar/code/no-icon.png)
+
+```xml
+<miuix.miuixbasewidget.widget.MessageView
+    android:id="@+id/seven"
+    style="@style/Widget.MessageView.Default.DayNight"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="不带前后Icon"
+    app:closable="false" />
+```
+
+设置 `closable` 即去除尾部图标。
+
+### 只带前置图标
+
+![只带前置图标](/media/os4/components/containers/noticebar/code/start-icon.png)
+
+```xml
+<miuix.miuixbasewidget.widget.MessageView
+    android:id="@+id/eight"
+    style="@style/Widget.MessageView.Warning.DayNight"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="带前Icon"
+    app:closable="false"
+    app:startIcon="@drawable/ic_more_operation" />
+```
+
+### 带前后图标（后 Icon 点击不关闭）
+
+![带前后图标](/media/os4/components/containers/noticebar/code/both-icons.png)
+
+```xml
+<miuix.miuixbasewidget.widget.MessageView
+    android:id="@+id/six"
+    style="@style/Widget.MessageView.Guide.DayNight"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="前后 Icon, 后 Icon 可点击,带动画"
+    app:startIcon="@drawable/ic_more_operation"
+    app:endIcon="@drawable/ic_more_operation"
+    app:closeIconContentDescription="尾部图标" />
+```
+
+### 带后置 Icon（点击可关闭）
+
+默认样式为带后置关闭 Icon。
+
+![点击关闭的后置图标](/media/os4/components/containers/noticebar/code/end-close.png)
+
+```xml
+<miuix.miuixbasewidget.widget.MessageView
+    android:id="@+id/four"
+    style="@style/Widget.MessageView.Guide.DayNight"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="功能引导" />
+```
+
+关闭回调：
+
+```java
+mFour = findViewById(R.id.four);
+mFour.setOnMessageViewCloseListener(new MessageView.OnMessageViewCloseListener() {
+    @Override
+    public void onClosed() {
+        Toast.makeText(MessageViewDemo.this, "two is closed", Toast.LENGTH_SHORT).show();
+    }
+});
+```
+
+### 带后置 Icon / 后置箭头
+
+点击不关闭，自定义点击事件。
+
+![后置箭头](/media/os4/components/containers/noticebar/code/end-arrow.png)
+
+```xml
+<miuix.miuixbasewidget.widget.MessageView
+    android:id="@+id/five"
+    style="@style/Widget.MessageView.Guide.DayNight"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="箭头"
+    app:endIcon="@drawable/miuix_appcompat_ic_message_view_arrow_guide"
+    app:closeIconContentDescription="跳转" />
+```
+
+箭头资源示例：
+
+```xml
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="26"
+    android:viewportHeight="26"
+    android:autoMirrored="true">
+    <path
+        android:fillColor="@color/miuix_appcompat_message_view_text_color_light"
+        android:fillType="evenOdd"
+        android:pathData="M9.71632 7.42436C10.1394 7.00129 10.8253 7.00129 11.2484 7.42436L16.0354 12.2114C16.3151 12.491 16.4099 12.8855 16.3198 13.2431C16.2784 13.443 16.1802 13.6334 16.0251 13.7886L11.238 18.5756C10.815 18.9987 10.129 18.9987 9.70597 18.5756C9.2829 18.1525 9.2829 17.4666 9.70597 17.0435L13.7547 12.9948L9.71632 8.95642C9.29325 8.53335 9.29325 7.84742 9.71632 7.42436Z" />
+</vector>
+```
+
+尾部图标跳转逻辑：
+
+```java
+mFive.setOnMessageViewEndIconClickListener(new MessageView.OnMessageViewEndIconClickListener() {
+    @Override
+    public void onEndIconClicked() {
+        Intent intent = getPackageManager().getLaunchIntentForPackage("com.android.settings")
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+    }
+});
+```
+
+## API
+
+| 方法 | 说明 |
+| --- | --- |
+| `setMessage(CharSequence message)` | 配置显示文字 |
+| `setOnMessageViewCloseListener(OnMessageViewCloseListener messageViewCloseListener)` | 配置关闭回调 |
+| `setOnMessageViewEndIconClickListener(OnMessageViewEndIconClickListener messageViewEndIconClickListener)` | 不可关闭时，配置点击 |
+| `setStartIconVisible(boolean showStartIcon)` | 前置图标可见性 |
+| `setEndIconVisible(boolean closable)` | 后置图标可见性 |

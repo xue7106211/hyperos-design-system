@@ -1,0 +1,349 @@
+---
+title: 标签栏 · 代码
+description: FilterSortView2 工程接入说明——独立布局与 ActionBar 二级标签、阴影、玻璃材质和颜色定制
+platforms: [android]
+maintainer: 冯晓洁
+maintainerOpenId: ou_e169312827003a3ed35a373b94e87452
+---
+
+## 概述
+
+`FilterSortView2` 是 miuix 4.0 提供的二级标签栏组件，位于 `miuix.miuixbasewidget.widget` 包下。本文档面向业务开发者，覆盖以下接入要点：
+
+1. 独立使用 `FilterSortView2`，或通过 `ActionBar` 二级标签接入
+2. 选中态 / 未选中态阴影开关
+3. 高级材质（玻璃材质）效果开关
+4. 通过主题（Style + 资源覆写）自定义选中背景色、未选中背景色、选中文字色
+
+> 适用版本：miuix `4.0.0-alpha09` 及以上
+
+## 一、添加 FilterSortView2
+
+### 1.1 方式 A：在布局中独立使用
+
+最常见的方式，在 XML 中直接声明 `FilterSortView2`，内部嵌套 `TabView` 子项。
+
+```xml
+<miuix.miuixbasewidget.widget.FilterSortView2
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:miuix="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/filter_sort"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <view
+        android:id="@+id/tab1"
+        class="miuix.miuixbasewidget.widget.FilterSortView2$TabView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="男生"
+        miuix:descending="false"
+        miuix:indicatorVisibility="gone" />
+
+    <view
+        android:id="@+id/tab2"
+        class="miuix.miuixbasewidget.widget.FilterSortView2$TabView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="女生" />
+</miuix.miuixbasewidget.widget.FilterSortView2>
+```
+
+> 注意：`TabView` 必须使用 `<view class="...$TabView" />` 写法，这是 Android 内部类标签的标准用法，直接写类名会报 `ClassNotFoundException`。
+
+也可以纯代码方式添加：
+
+```java
+FilterSortView2 view = findViewById(R.id.filter_sort);
+FilterSortView2.TabView tab = view.addTab("最新");
+tab.setOnClickListener(v -> {
+    // 处理选中/排序方向切换
+});
+view.setFilteredTab(tab);   // 设置默认选中
+```
+
+`layoutConfig` 取值（布局策略，见 `FilterSortView2LayoutConfig`）：
+
+- `auto_content`（默认）：内容区宽度 ≥ 阈值且 Tablet 大窗时使用 wide 模式
+- `auto_detail`：窗口宽度 ≥ 阈值且 Tablet 时使用 wide
+- `compact`：紧凑模式
+- `wide`：宽屏模式
+- `wrap`：包裹型（Tab 自适应宽度，可横向滚动）
+
+### 1.2 方式 B：通过 ActionBar 添加
+
+ActionBar 的二级标签栏底层就是 `FilterSortView2` 的子类（`SecondaryTabContainerView` / `SecondaryCollapseTabContainer` / `SecondaryExpandTabContainer`）。业务侧只需切换 navigationMode 并调用 `addTab`：
+
+```java
+ActionBar actionBar = getAppCompatActionBar();
+actionBar.setNavigationMode(ActionBar.NAVIGATION_MODE_TABS);
+
+// 第三个参数 filteredTabShadowEnabled = 选中态是否显示阴影
+actionBar.addTab(actionBar.newTab().setText("Tab1"),
+        /* setSelected */ true,
+        /* filteredTabShadowEnabled */ true);
+actionBar.addTab(actionBar.newTab().setText("Tab2"), false, true);
+```
+
+API 签名（见 `miuix.appcompat.app.ActionBar`）：
+
+```java
+public abstract void addTab(Tab tab, boolean setSelected, boolean filteredTabShadowEnabled);
+public abstract void addTab(Tab tab, int position, boolean setSelected, boolean filteredTabShadowEnabled);
+```
+
+**两种方式如何选？**
+
+- 业务页面在 ActionBar 大/小标题区下方有标签栏 → **用 ActionBar 方式**，框架会自动协调标题栏滚动、模糊遮罩、Tab 联动等
+- 标签栏出现在页面正文中（如某个 Card 内、列表 Header 内） → **用独立方式**，直接放在布局里
+
+## 二、设置阴影
+
+`FilterSortView2` 提供两个独立的阴影开关：
+
+| API | 含义 | 默认 |
+|---|---|---|
+| `setFilteredTabShadowEnabled(boolean)` | 选中项是否显示弥散阴影 | `false` |
+| `setUnfilteredTabShadowEnabled(boolean)` | 未选中项是否显示弥散阴影 | `false` |
+
+阴影使用的是 miuix 弥散阴影（`MiShadowUtils` + `ShadowToken.Regular`），开启后会自动向上禁用父容器的 `clipChildren` / `clipToPadding`，防止阴影被裁剪。
+
+### 2.1 独立使用场景
+
+```java
+FilterSortView2 view = findViewById(R.id.filter_sort);
+view.setFilteredTabShadowEnabled(true);     // 选中项显示阴影
+view.setUnfilteredTabShadowEnabled(false);  // 未选中项不显示阴影
+view.addTab("最新");
+view.addTab("最热");
+view.setFilteredTab(0);
+```
+
+> 注意：阴影只在调用 `setFilteredTab(...)` 触发选中态切换时才会真正应用，因此 **必须先 `setShadowEnabled` 再 `setFilteredTab`**（或在切换选中项时即可生效）。
+
+### 2.2 ActionBar 场景
+
+`ActionBar.addTab(...)` 的第三个参数 `filteredTabShadowEnabled` 就是开关，框架内部会同时下发到大标题区（`SecondaryExpandTabContainer`）和小标题区（`SecondaryCollapseTabContainer`）：
+
+```java
+actionBar.addTab(actionBar.newTab().setText("Tab1"), true, /* filteredTabShadowEnabled */ true);
+```
+
+## 三、设置高级材质（玻璃材质）
+
+### 3.1 一行开启
+
+```java
+FilterSortView2 view = findViewById(R.id.filter_sort);
+view.setMaterialEnabled(true);
+```
+
+开启后，选中项 / 未选中项分别应用预置材质 Token：
+
+| 状态 | 浅色 Token | 深色 Token |
+|---|---|---|
+| 选中 | `Filter_Sort_View2_Selected_Glass_Light` | `Filter_Sort_View2_Selected_Glass_Dark` |
+| 未选中 | `Filter_Sort_View2_Unselected_Glass_Light` | `Filter_Sort_View2_Unselected_Glass_Dark` |
+
+每个 Token 包含完整的玻璃材质链路：
+
+- **混色**：`ColorBlendToken.Pured_Thin_Glass_*`
+- **模糊**：`BlurToken.Effect.EXTRA_S`
+- **高光描边**：`BloomStrokeToken.Glass_Stroke_Middle_*`
+- **阴影**：`ShadowToken.Regular`
+
+材质会随系统日夜模式 / `Configuration` 变化自动刷新（见 `onConfigurationChanged`）。
+
+### 3.2 使用前提与注意事项
+
+1. **设备能力检查**：内部会调用 `HyperMaterialUtils.isFeatureEnable(context)`，**只有支持高级材质的设备（澎湃 OS + 玻璃材质开关打开）** 才会真正生效。低端机型 / 老系统会自动 Fallback 到常规背景。
+2. **背景透明度处理**：开启材质时，框架会自动把未选中项背景 alpha 改为 0（让混色效果可见），选中项保留原 alpha；关闭时自动恢复。**业务侧不要手动 `setAlpha`**。
+3. **使用场景**：推荐用于**带模糊/图片背景的容器**（例如壁纸图、模糊横幅）。纯白/纯黑底色场景下视觉差异不明显。
+4. **父容器 clip**：框架会自动向上禁用 `clipChildren` / `clipToPadding`，无需业务手动处理。
+
+### 3.3 示例
+
+```xml
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="200dp"
+    android:background="@drawable/blur_bg_sample">
+
+    <miuix.miuixbasewidget.widget.FilterSortView2
+        android:id="@+id/view5"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <view android:id="@+id/tab_7"
+            class="miuix.miuixbasewidget.widget.FilterSortView2$TabView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="男生" />
+        <view android:id="@+id/tab_8"
+            class="miuix.miuixbasewidget.widget.FilterSortView2$TabView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="女生" />
+    </miuix.miuixbasewidget.widget.FilterSortView2>
+</LinearLayout>
+```
+
+```java
+FilterSortView2 view5 = findViewById(R.id.view5);
+view5.setMaterialEnabled(true);
+view5.setFilteredTab(0);
+```
+
+## 四、通过主题自定义颜色
+
+`FilterSortView2` 的视觉是由 **FilterSortView2（容器背景）** 和 **FilterSortTabView2（单个 Tab 的前/背景 + 文字）** 两层 style 共同组成的。颜色定制有两条推荐路径，业务按需选用。
+
+### 4.1 推荐做法：覆写 style 并透传到组件
+
+#### 4.1.1 颜色入口一览
+
+| 层级 | attr | 默认 style | 关键 item |
+|---|---|---|---|
+| **容器 FilterSortView2** | `filterSortView2Style` | `Widget.FilterSortView2.DayNight` | `filterSortViewBackground`（整个滚动容器底色，默认半透明） |
+| **单 Tab FilterSortTabView2** | `filterSortTabView2Style` | `Widget.FilterSortTabView2.DayNight` | `filterSortTabViewBackground`（选中/未选中背景 selector）、`filterSortTabViewForeground`（按压前景）、`filterSortTabViewTabTextAppearance`（未选中文字）、`filterSortTabViewTabActivatedTextAppearance`（选中文字） |
+
+> 容器层 `filterSortView2Style` 通常**不需要业务自定义**，改 Tab 的 `filterSortTabView2Style` 已能覆盖大部分视觉需求。
+
+#### 4.1.2 自定义选中背景色 / 未选中背景色
+
+`filterSortTabViewBackground` 是一个 state-list，根据 `state_activated` 区分：
+
+```xml
+<!-- res/drawable/biz_filter_sort_tab_view2_bg.xml -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/biz_filter_sort_tab_view2_bg_selected" android:state_activated="true" />
+    <item android:drawable="@drawable/biz_filter_sort_tab_view2_bg_normal" />
+</selector>
+```
+
+```xml
+<!-- res/drawable/biz_filter_sort_tab_view2_bg_selected.xml（选中背景） -->
+<miuix.smooth.SmoothContainerDrawable2
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:radius="@dimen/miuix_appcompat_filter_sort_tab_view2_corner">
+    <child>
+        <shape android:shape="rectangle">
+            <solid android:color="#FF0066FF" /><!-- 业务自定义选中背景色 -->
+        </shape>
+    </child>
+</miuix.smooth.SmoothContainerDrawable2>
+```
+
+```xml
+<!-- res/drawable/biz_filter_sort_tab_view2_bg_normal.xml（未选中背景） -->
+<miuix.smooth.SmoothContainerDrawable2
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:radius="@dimen/miuix_appcompat_filter_sort_tab_view2_corner">
+    <child>
+        <shape android:shape="rectangle">
+            <solid android:color="#1A000000" /><!-- 业务自定义未选中背景色 -->
+        </shape>
+    </child>
+</miuix.smooth.SmoothContainerDrawable2>
+```
+
+#### 4.1.3 自定义选中文字色
+
+文字颜色通过 `TextAppearance` 设置，推荐在 textAppearance 内引用 ColorStateList：
+
+```xml
+<!-- res/values/styles.xml -->
+<style name="BizFilterSortTabView2TextAppearance.Activated" parent="Miuix.HyperOs.TextAppearance.Subtitle2">
+    <item name="android:textColor">@color/biz_filter_sort_tab_view2_text_activated</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textStyle">bold</item>
+</style>
+
+<style name="BizFilterSortTabView2TextAppearance" parent="Miuix.HyperOs.TextAppearance.Subtitle3">
+    <item name="android:textColor">@color/biz_filter_sort_tab_view2_text_normal</item>
+</style>
+```
+
+```xml
+<!-- res/values/colors.xml -->
+<color name="biz_filter_sort_tab_view2_text_activated">#FFFFFFFF</color><!-- 选中文字色 -->
+<color name="biz_filter_sort_tab_view2_text_normal">#99000000</color><!-- 未选中文字色 -->
+```
+
+#### 4.1.4 组合成业务 Tab Style
+
+```xml
+<!-- res/values/styles.xml -->
+<style name="Widget.Biz.FilterSortTabView2" parent="Widget.FilterSortTabView2.DayNight">
+    <item name="filterSortTabViewBackground">@drawable/biz_filter_sort_tab_view2_bg</item>
+    <item name="filterSortTabViewTabTextAppearance">@style/BizFilterSortTabView2TextAppearance</item>
+    <item name="filterSortTabViewTabActivatedTextAppearance">@style/BizFilterSortTabView2TextAppearance.Activated</item>
+</style>
+```
+
+#### 4.1.5 在主题里下发（全局生效）
+
+```xml
+<!-- res/values/themes.xml -->
+<style name="Theme.Biz" parent="Theme.Miuix.HyperOs.DayNight"><!-- 业务主题父类按实际填 -->
+    <item name="filterSortTabView2Style">@style/Widget.Biz.FilterSortTabView2</item>
+</style>
+```
+
+之后页面所有 `FilterSortView2` 内的 Tab 都会应用业务自定义颜色，无需在每处 XML 单独指定。
+
+#### 4.1.6 局部覆盖（只在某个页面 / 某个 Tab 生效）
+
+```xml
+<view
+    class="miuix.miuixbasewidget.widget.FilterSortView2$TabView"
+    style="@style/Widget.Biz.FilterSortTabView2"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="自定义色 Tab" />
+```
+
+### 4.2 备选做法：运行时 setBackground / setTextAppearance
+
+如果颜色来自服务端配置，主题方式不方便，也可以运行时改：
+
+```java
+FilterSortView2.TabView tab = view.addTab("最新");
+tab.setBackground(ContextCompat.getDrawable(this, R.drawable.biz_filter_sort_tab_view2_bg));
+tab.setTextAppearance(R.style.BizFilterSortTabView2TextAppearance);
+tab.setActivatedTextAppearance(R.style.BizFilterSortTabView2TextAppearance.Activated);
+```
+
+> 注意：运行时 `setTextAppearance` 不会触发 `requestLayout`，源码里只在内部 `updateTextAppearance` 里调用过一次；如果在已添加的 tab 上动态切换，建议同时 `requestLayout()`。
+
+### 4.3 二级风格（非纯白/纯黑底色）
+
+miuix 内置了 `Widget.FilterSortTabView2.Light.Secondary` / `.Dark.Secondary` 两个二级 style，适用于卡片底色不是纯白纯黑的场景（选中背景色更柔和、阴影更轻）。如果业务页面是 `surface_container` 色系，直接继承即可：
+
+```xml
+<style name="Widget.Biz.FilterSortTabView2" parent="Widget.FilterSortTabView2.Light.Secondary">
+    <!-- 此处可继续覆写需要修改的 item -->
+</style>
+```
+
+## 五、接入前自检
+
+- [ ] 选用了正确的接入方式（独立 / ActionBar）
+- [ ] 阴影开关在 `setFilteredTab(...)` 之前已调用，或随每次切换重新生效
+- [ ] 高级材质场景下确认目标设备支持（`HyperMaterialUtils.isFeatureEnable`），并放在带模糊/图片背景容器内
+- [ ] 自定义颜色优先走 style 覆盖，只在动态需求下用 `setBackground` / `setTextAppearance`
+- [ ] 自定义背景使用 `miuix.smooth.SmoothContainerDrawable2` 包裹圆角，与原生圆角策略一致
+- [ ] 圆角 `dimen` 直接复用 `@dimen/miuix_appcompat_filter_sort_tab_view2_corner`，避免和组件自身边距冲突
+
+## 六、参考代码位置
+
+| 模块 | 文件 |
+|---|---|
+| 组件实现 | `library/miuixbasewidget/src/main/java/miuix/miuixbasewidget/widget/FilterSortView2.java` |
+| ActionBar 二级标签 | `library/appcompat/src/main/java/miuix/appcompat/internal/app/widget/SecondaryTabContainerView.java` |
+| ActionBar API | `library/appcompat/src/main/java/miuix/appcompat/app/ActionBar.java` |
+| 默认 styles | `library/miuixbasewidget/src/main/res/values/styles.xml` |
+| 默认 attrs | `library/miuixbasewidget/src/main/res/values/attrs.xml` |
+| Sample（独立用法） | `sample/.../widget/FilterSortView2Demo.java` + `activity_filter_sort_view2_demo.xml` |
+| Sample（ActionBar 用法） | `sample/.../app/ActionBarSecondaryTabDemo.java` |
+| Sample（二级风格） | `sample/.../widget/FilterSortView2SecondaryStyleDemo.java` |

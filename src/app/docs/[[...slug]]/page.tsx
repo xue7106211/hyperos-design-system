@@ -25,16 +25,21 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
-/** Pilot: Design / Code segmented body — Bottom Sheet only */
-function isDesignCodePilotPage(pagePath: string, slug?: string[]) {
-  const normalized = pagePath.replace(/\.mdx$/i, '');
-  if (normalized === 'os4/components/containers/drawer') return true;
-  if (slug?.join('/') === 'os4/components/containers/drawer') return true;
-  return false;
+/**
+ * Code companion lives beside the design page as `{slug}-code.mdx` and stays
+ * out of sidebar meta. Direct visits to the companion itself stay a normal page.
+ */
+function codeCompanionSlug(pagePath: string, slug?: string[]): string[] | null {
+  const normalized = (slug && slug.length > 0 ? slug.join('/') : pagePath).replace(
+    /\.mdx$/i,
+    '',
+  );
+  if (!normalized || normalized.endsWith('-code')) return null;
+  const parts = normalized.split('/');
+  const base = parts[parts.length - 1];
+  if (!base) return null;
+  return [...parts.slice(0, -1), `${base}-code`];
 }
-
-/** Companion engineering doc for Code mode (not listed in sidebar meta) */
-const DRAWER_CODE_SLUG = ['os4', 'components', 'containers', 'drawer-code'] as const;
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params;
@@ -59,10 +64,9 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
       ? await fetchTinaDoc(page.path)
       : null;
 
-  const designCodePilot = isDesignCodePilotPage(page.path, params.slug);
-  const codePage = designCodePilot
-    ? source.getPage([...DRAWER_CODE_SLUG])
-    : undefined;
+  const codeSlug = codeCompanionSlug(page.path, params.slug);
+  const codePage = codeSlug ? source.getPage(codeSlug) : undefined;
+  const designCodePilot = Boolean(codePage);
   const CodeMDX = codePage?.data.body;
   const leadingAction = designCodePilot ? <DocsModeToolbarSwitch /> : undefined;
   const actions = (
