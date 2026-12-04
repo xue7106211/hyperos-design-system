@@ -1,102 +1,223 @@
 ---
 title: Design Token
-description: HyperOS OS4 Design Tokens——Reference / Semantic / Component 分层与 Light / Dark 模式
+description: HyperOS Design Token 的名称、主题、三层结构与日常用法
 maintainer: 薛一飞
 maintainerOpenId: ou_cd8297ba73b43960fcbc8821d2c714fd
 figmaFileKey: "5gZYD8i6JqBvsaS7yvnO9c"
 figmaPrototypeUrl: "https://www.figma.com/design/5gZYD8i6JqBvsaS7yvnO9c/HyperOS4-Design-Token-Lib?view=variables&t=YmIZ4lVRO32tTrsx-11"
 ---
 
-## 文件位置
+<Callout type="info">
+HyperOS 5 Token 库：[https://hyperostoken.netlify.app/](https://hyperostoken.netlify.app/)
+</Callout>
 
-Design Tokens 以 **W3C DTCG** 风格 JSON 存放，按 **层 × 模式** 拆分：
+## 什么是 Design Token？
 
-```text
-tokens/
-  reference.light.json
-  reference.dark.json
-  semantic.light.json
-  semantic.dark.json
-  component.light.json
-  component.dark.json
-```
+![从色值经 Reference、Semantic 到 Component Token 的别名链](/media/os4/general/design-token/alias-chain.png)
 
-重新导入（Figma Variables 导出目录）：
+Design Token 是记录设计决策的变量，由名称和值组成。名称说明用途和场景，值可以是色彩、透明度、间距、圆角、字体样式、动效等。
 
-```bash
-npm run tokens:import -- /path/to/OS4Token
-```
+HyperOS 页面和业务模块使用 Semantic Token 或 Component Token 表达视觉决策。Reference Token 只提供系统批准的原子值，不开放给业务调用。
 
-## 分层约定
+## 为什么需要 Design Token？
 
-| 层 | 前缀 | 用途 |
-|----|------|------|
-| **Reference** | `reference.*` | 原始色板（solid / opacity）与基础数值（space / radius） |
-| **Semantic** | `semantic.*` | 语义色与间距圆角（bg / text / fill / padding / …） |
-| **Component** | `component.*` | 组件级色值（navigation / input / toggles / …） |
+Design Token 让设计决策有唯一入口，色彩、间距、圆角和组件状态在设计与实现中引用同一套规则。
 
-Token 名保留 Figma / MIUIX 原名（一律 `miuix_*`，**不加**层或分组前缀）。`TokenTable` 的 `groups` 仅用于筛选，不出现在名称列。
+![设计稿与 MIUIX 使用同一个 Token 名称](/media/os4/general/design-token/shared-name.png)
 
-示例 Token 名：
+- **统一表达**：设计和研发使用同一个名称说明同一个视觉角色，交接时不需要再翻译一遍。
+- **集中维护**：调整基础色阶或数值后，引用该 Token 的页面和组件会同步更新。
+- **主题切换**：同一语义名称在 Light、Dark 模式下可以解析为不同值，业务不必维护两套样式。
+- **上下文适配**：布局密度、辅助功能和用户偏好等差异可交给上下文值处理，不必散落在业务模块中。
+- **系统扩展**：新组件、功能语义或设备上下文加入后，可在现有层级中扩展，不影响已发布的引用。
 
-- `miuix_color_bg_layout_white_page`
-- `miuix_comp_nav_color_fill_enabled`
-- `miuix_blue_solid_level_500`
+## 什么是 Token 主题？
 
-筛选示例：`groups={["semantic.bg"]}`、`groups={["component.navigation"]}`、`groups={["reference.solid.blue"]}`。
+主题是在特定外观或使用条件下共同生效的一组 Token 值。
 
-界面优先使用 **Semantic**，组件实现优先 **Component**；Reference 仅作底表，避免在业务里直接绑死。
+![同一界面在 Light 与 Dark 下的主题切换](/media/os4/general/design-token/light-dark.png)
 
-## 主题模式
+Token 主题通过同一组名称切换视觉表现，页面和组件的引用入口不变。
 
-同一 Token 路径在 Light / Dark 下可能取不同值。下方 `TokenTable` 支持 **Light / Dark** 切换预览。
+当前 HyperOS 提供 Light 和 Dark 两种主题模式。以后若增加高对比度、紧凑密度、减弱动效或字体方案，应通过受控主题或上下文值实现，而不是让业务自行维护同义样式分支。
 
-Typography（字体）Token 尚未纳入本仓库，待后续导出补充。
+## HyperOS Design Token
 
-## 同步流程（规划）
+<Callout type="info">
+HyperOS 在 Figma Variables 中维护 Reference、Semantic 和 Component 三层 Token，每层都有 Light 和 Dark 值。
+</Callout>
 
-```text
-Figma Variables → tokens:import → tokens/*.{light,dark}.json → 文档站 TokenTable
-```
+设计稿、组件规范和研发实现应共享同一套名称与别名关系：
 
-Phase 3 将接入 Tokens Studio / CI 自动同步。
+- `Reference Token → Semantic Token → Component Token`
+- 页面和业务模块优先使用 Semantic Token。
+- 只有组件内部的**专属属性无法用通用语义表达时**，才使用 Component Token。
+- Component Token 可引用 Semantic Token，Semantic Token 可引用 Reference Token，不得反向依赖。
 
-## Reference
+### Token 名称的组成
 
-### 数值底表
+- Token 名称先写系统归属，再写基础属性、应用属性、角色和状态。
+- 名称要说明用途，不写当前色值，也不带业务页面或设备型号。
+- 名称使用小写英文和下划线。
+- 新增 Token 沿用所在命名空间已发布的状态词。
+- 不要用 `enable`、`enabled` 等不同拼写表示同一状态。
+
+![Token 名称中的系统前缀、Foundation、Property 与 Modifier](/media/os4/general/design-token/name-parts.png)
+
+| 名称部分 | 说明 | 示例 |
+| --- | --- | --- |
+| 系统前缀 | 所有 Token 以 `miuix_` 开头。 | `miuix_` |
+| Foundation | 表达基础视觉属性或系统类型。 | `color`、`space`、`radius`、`comp` |
+| Property | 表达 Token 所作用的界面属性或元素。 | `text`、`fill`、`stroke`、`gap_horizontal` |
+| Modifier | 补充角色、强调程度、尺寸档位或交互状态；非所有 Token 都需要此部分。 | `primary`、`vertical_md`、`enabled` |
+| 上下文 | 仅在角色无法脱离上下文理解时补充。 | `static_white`、`floating` |
+
+### 查找并使用 Token
+
+使用 Token 时先认用途，再绑名称；不要因为色值或尺寸碰巧一样就借用别的语义。主题切换、状态变化或基础值调整时，错绑会破坏层级。
+
+| 决策 | 使用规则 |
+| --- | --- |
+| 查找 | 先按 Foundation、Property、Modifier 筛选，再核对 Token 描述、Light / Dark 值与别名关系。 |
+| 色彩 | 先选择 `text`、`bg`、`fill`、`stroke`、`mask` 等语义域，再选择角色与状态。 |
+| 间距与圆角 | 先选择 Padding、Margin、Gap 或形状角色，再选择语义档位；不直接使用原子数值。 |
+| 组件属性 | 先检查是否已有可复用 Semantic Token；仅在组件专属场景使用 Component Token。 |
+| 设计与实现 | Figma 与代码应引用相同 Token 名称；实现不应以当前解析值回填为常量。 |
+
+#### 第一步：在 Figma 里启用库并绑定
+
+![在 Figma 资产面板启用 HyperOS Design Token 库](/media/os4/general/design-token/enable-library.png)
+
+1. 在资产面板启用 HyperOS Design Token 库。
+2. 按 Token 名称绑定；每个 Token 带场景说明和 Scope，拿不准先看描述。
+3. 用 Figma 插件自查未绑定项并快速替换（插件已上线：[HyperOS Token](https://www.figma.com/community/plugin/1626427765938063447/hyperos-token-organizer)）。
+
+#### 第二步：日常只用 L2 Semantic Token
+
+<Callout type="info">
+设计师和业务日常只绑 L2 Semantic Token。Reference 是原料池，不直接调用；Component 只在 L2 表达不了时才建，不能拿 L3 代替 L2。
+</Callout>
+
+![L2 Semantic Token 覆盖颜色、布局、圆角与字体](/media/os4/general/design-token/l2-overview.png)
+
+##### 1. 先认用途，再绑名称
+
+先想用途，再对名称和描述。
+
+不要因为色值或尺寸碰巧一样，就借用别的语义。主题切换、状态变化或基础值调整时，错绑会破坏层级。
+
+##### 2. 颜色：先选语义域
+
+![颜色语义域：bg、text、fill、stroke、mask](/media/os4/general/design-token/color-domains.png)
+
+颜色先选域：`bg` 是承载层背景，`fill` 是画出来的实体或功能填充，`text` / `stroke` / `mask` 各管文字、边框分割、蒙层。
+
+##### 3. bg：按界面层级从下往上
+
+![bg 的 layout、floating、component 三层](/media/os4/general/design-token/bg-layers.png)
+
+`bg` 按层级从下往上选：`layout` 页面底 → `floating` 弹窗抽屉 → `component` 页面上的组件背景。Light 下同色也不能互换。
+
+##### 4. 间距：按关系选 Token
+
+间距按关系选：`padding · container`（浮窗/抽屉/弹窗）、`padding · control`（列表/按钮/导航等）、`margin`（页面左右）、`gap`（元素之间）、`safe_area`（底部安全区档位）。
+
+![间距语义：container、control、margin、gap 与 safe_area](/media/os4/general/design-token/spacing.png)
+
+##### 5. 设计与代码同名引用
+
+![L2 名称说明用途，设计稿与代码调用同一层](/media/os4/general/design-token/l2-structure.png)
+
+Figma 与代码用同一个 Token 名；实现侧不要把当前解析值写死成常量。
+
+可对照 [PPT 总览 · 日常只用 L2](https://www.figma.com/slides/lf9BPkqh0uKzHP1sYGRV8K/?node-id=172-124)。
+
+#### 第三步：现有 Token 不够时再提新
+
+![先判断 L2 能否表达，不能再定义 L3](/media/os4/general/design-token/propose-new.png)
+
+1. 先问：现有 L2 能否表达？能 → 直接用，不要新建。
+2. 不能 → 提 Component 或新 Semantic：写清场景、附截图、说明为何现有语义不够。
+3. 统一录入库并发布后再引用；未入库前不要私自维护同义样式。
+
+## Token 类型
+
+![Reference、Semantic、Component 三层与色值的引用方向](/media/os4/general/design-token/three-layers.png)
+
+### Reference Token
+
+Reference Token 是原子色彩和数值的集合，只描述物理属性或梯度，不说明界面用途。
+
+| 类型 | 组成 | 命名结构 | 规则 |
+| --- | --- | --- | --- |
+| 不透明色阶 | `solid` | `miuix_{color}_solid_level_{scale}` | 用于系统色相及其固有等级。 |
+| 透明色阶 | `opacity` | `miuix_{color}_opacity_level_{opacity}` | 用于颜色与透明度组合；透明度应由名称完整表达。 |
+| 间距基值 | `space` | `miuix_space_{value}` | 仅描述数值档位，不描述 Padding、Margin 或 Gap 用途。 |
+| 圆角基值 | `radius` | `miuix_radius_{value}` | 仅描述数值档位，不描述容器或控件角色。 |
+
+### Semantic Token
+
+Semantic Token 把 Reference Token 转成可跨组件复用的界面角色。在 Light、Dark 模式下，它可以映射到不同的 Reference Token，但用途和信息层级不变。
+
+| 语义域 | 用途 | 命名结构 |
+| --- | --- | --- |
+| `bg` | 实际承载内容的实体背景。按层级：`layout` 页面底、`floating` 浮层（弹窗/抽屉）、`component` 页面上的组件表面。 | `miuix_color_bg_{role}` |
+| `text` | 文本与同语义图标的层级、品牌、链接、功能状态和静态白色。 | `miuix_color_text_{role}_{state}` |
+| `fill` | 控件填充、状态叠层、前景色块和非实体表面。 | `miuix_color_fill_{role}_{state}` |
+| `stroke` | 边框与分割线。 | `miuix_color_stroke_{role}_{state}` |
+| `mask` | 弹窗、抽屉等层级关系中的遮罩。 | `miuix_color_mask_{role}` |
+| `padding` | 内容与容器内边缘的距离。`container` 用于浮窗/抽屉/弹窗；`control` 用于列表、按钮、导航栏、搜索栏、输入栏。 | `miuix_space_{subject}_padding_{direction}_{size}` |
+| `margin` | 相邻模块或区块之间的外部距离。 | `miuix_space_margin_{size}` |
+| `gap` | 同一容器内相邻子元素之间的距离。 | `miuix_space_gap_{direction}_{size}` |
+| `radius` | 容器、控件、浮层等形状角色的圆角。 | `miuix_radius_{role}_{size}` |
+
+### Component Token
+
+Component Token 用于描述组件内部元素在特定状态下的专属属性，命名结构为 `miuix_comp_{component}_{element}_{property}_{state}`。
+
+| 名称部分 | 说明 | 示例 |
+| --- | --- | --- |
+| `component` | 组件或组件族。 | `tabs` |
+| `element` | 用户可感知的组件部位。 | `container`、`label`、`icon`、`divider` |
+| `property` | 需要控制的设计属性。 | `color_fill`、`space`、`radius` |
+| `state` | 元素的交互或可用性状态。 | `enabled`、`disabled`、`hover`、`pressed` |
+
+`miuix_comp_tabs_color_fill_enabled` 表示页签组件可用状态下的填充色。Component Token 优先引用 Semantic Token；只有缺少合适的通用语义，且该值确属组件专属时，才可直接引用 Reference Token。Component Token 不承载十六进制色值、透明度数字或业务页面名称。
+
+## Token 一览
+
+下列表格按层展示当前已入库的 Light / Dark 值。名称保留 Figma / MIUIX 原名（`miuix_*`）。
+
+### Reference
+
+#### 数值底表
 
 <TokenTable groups={["reference.number"]} />
 
-### Solid 色板（节选）
+#### Solid 色板（节选）
 
-完整色相较多，此处展示黑 / 白 / 灰 / 蓝；其余见 `reference.solid.*`。
+完整色相较多，此处展示黑 / 白 / 灰 / 蓝。
 
 <TokenTable groups={["reference.solid.white", "reference.solid.black", "reference.solid.grey", "reference.solid.blue"]} />
 
-### Opacity 色板（节选）
+#### Opacity 色板（节选）
 
 <TokenTable groups={["reference.opacity.black", "reference.opacity.white", "reference.opacity.blue"]} />
 
-## Semantic
+### Semantic
 
-### 背景与文字
+#### 背景与文字
 
 <TokenTable groups={["semantic.bg", "semantic.text"]} />
 
-### Fill / Stroke / Mask
+#### Fill / Stroke / Mask
 
 <TokenTable groups={["semantic.fill", "semantic.stroke", "semantic.mask"]} />
 
-### 间距与圆角
+#### 间距与圆角
 
 <TokenTable groups={["semantic.padding", "semantic.margin", "semantic.gap", "semantic.radius"]} />
 
-## Component
+### Component
 
 <TokenTable groups={["component"]} />
-
-## 使用原则
-
-- 优先引用 **Semantic / Component**，而非 Reference 原始色阶
-- 暗色模式通过同名 Token 的 Dark 值切换，避免业务硬编码 hex
-- 确保文本与背景对比度满足 WCAG AA
