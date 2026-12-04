@@ -105,7 +105,7 @@ export const typoPricing = {
       cta: '进入文档',
       ctaHref: docsEntryRoute,
       color: '#0095FF',
-      features: ['通用设计标准', '控件与组件', '人机交互与系统能力'],
+      features: ['通用设计标准', '控件与组件', '设计变量'],
       badge: null as string | null,
     },
     {

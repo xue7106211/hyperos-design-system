@@ -6,7 +6,7 @@
 > **约束**：
 > - 保留现有站点 Index「HyperOS 4 Design System」
 > - **一级目录的模块总览**：通用设计标准保留侧栏中的 `index`。控件与组件不再单列总览。人机交互标准、设计模式、系统特性与能力标准、多端设备标准仍在 `meta.json` 与正文中，OS4 侧栏渲染时跳过（见 `src/lib/hidden-sidebar-sections.ts`）
-> - **通用设计标准子页**：布局、动效、文案指南、包容性设计（含子页）在 `content/docs/os4/general/meta.json` 中以 Fumadocs `!` 前缀排除侧栏展示，正文与 URL 仍保留；页脚 prev/next 与 `HiddenSidebarItem` 见同文件辅助函数
+> - **通用设计标准子页**：布局、动效、文案指南、包容性设计（含子页）在 `content/docs/os4/general/meta.json` 中以 Fumadocs `!` 前缀排除侧栏展示，正文与 URL 仍保留。该 `meta.json` 没有 `...`，未列出的页面本来就不进侧栏和页脚 prev/next，无需额外过滤；总览页 `general/index.mdx` 的章节列表也已同步去掉这几项
 > - 侧栏已按本列表落地；后续改动请同步 `content/docs/os4/**/meta.json`
 > - Landing「设计资源」入口 `/resources` **不属于** docs 侧栏；见 [information-architecture.md](./information-architecture.md)
 > - Code 侧正文（`drawer-code.mdx`、`top-app-bar-code.mdx`、`button-code.mdx`、`dialog-code.mdx`、`search-bar-code.mdx`、`menu-code.mdx`、`floating-action-button-code.mdx`、`noticebar-code.mdx`、`switch-code.mdx`、`index-bar-code.mdx`、`list-code.mdx`、`date-time-picker-code.mdx`、`badge-code.mdx`、`bottom-navigation-code.mdx`、`bottom-toolbar-code.mdx`、`tabs-code.mdx`、`segmented-button-code.mdx`、`side-navigation-code.mdx`、`proximity-pairing-code.mdx`）**故意不进侧栏 / `meta.json`**（同目录 `{页面}-code.mdx` 约定；机制见 [technical-design.md §5.4](./technical-design.md)），本对照表中不体现

@@ -24,7 +24,7 @@
 | 图标字体入库 / sync | [icons/README.md](../icons/README.md) · `npm run icons:sync` |
 | Design Token 导入 | `npm run tokens:import -- /path/to/OS4Token` |
 | 规范配图入库 | `public/media/...` + MDX `/media/...`（Fancybox；见 AGENTS「文档配图」） |
-| 单元测试（纯逻辑） | `node --test "src/**/*.test.mjs"`（无 `npm test` script；当前 39 suites / 138 tests；覆盖 Ask AI 检索、回答来源、图标查询 / 预览计算、Token 绑定检查与彩蛋连点；约定见 [AGENTS.md](../AGENTS.md)「单元测试」） |
+| 单元测试（纯逻辑） | `node --test "src/**/*.test.mjs"`（无 `npm test` script；当前 40 suites / 140 tests；覆盖 Ask AI 检索、回答来源、图标查询 / 预览计算、文档更新时间、Token 绑定检查与彩蛋连点；约定见 [AGENTS.md](../AGENTS.md)「单元测试」） |
 | 依赖补丁 | `patches/next-themes+0.4.6.patch`；`npm install` 的 `postinstall` 经 **patch-package** 自动应用，勿手改 `node_modules` |
 | 参考站点截图（比对用） | [design-references/](./design-references/)（typotab.com、aiforui.dev；非对外） |
 | Agent 历史设计 / 实现计划记录 | [superpowers/](./superpowers/)（`specs/`、`plans/`；非对外。文首标「已失效」或「已执行完毕」的计划不要再执行） |
@@ -74,9 +74,10 @@
 | `src/components/token-check/` | Token 绑定检查页面 UI |
 | `src/components/arc/` | Arc 组件源码（手动拷入并本地化；仅工具页使用） |
 | `src/lib/hidden-nav-pages.ts` | 隐藏页白名单：命中时 docs 侧栏整体隐藏（`HiddenNavSidebar`） |
+| `src/lib/hidden-sidebar-sections.ts` | OS4 暂不展示的一级目录（人机交互 / 设计模式 / 系统特性 / 多端设备）；`HiddenSidebarSections` 渲染侧栏与上一页/下一页时跳过，URL 仍可达 |
 | `patches/` | patch-package 补丁（`next-themes+0.4.6.patch`；`postinstall` 自动应用） |
 | `public/admin/` | TinaCMS 后台静态产物（`tinacms build` 生成；**gitignore**） |
-| `src/components/docs/` | `DocsVersionSwitcher`、`FigmaJumpButton`、`DocMeta`、`DocsDesignCodePilot` / `DocsModeSwitch`（Design / Code 双模 pilot） |
+| `src/components/docs/` | `DocsVersionSwitcher`、`FigmaJumpButton`、`DocMeta`、`DocsDesignCodePilot` / `DocsModeSwitch`（Design / Code 双模）、`HiddenNavSidebar`、`HiddenSidebarSections` |
 | `drawer-code.mdx`、`top-app-bar-code.mdx`、`button-code.mdx`、`dialog-code.mdx`、`search-bar-code.mdx`、`menu-code.mdx`、`floating-action-button-code.mdx`、`noticebar-code.mdx`、`switch-code.mdx`、`index-bar-code.mdx`、`list-code.mdx`、`date-time-picker-code.mdx`、`badge-code.mdx`、`bottom-navigation-code.mdx`、`bottom-toolbar-code.mdx`、`tabs-code.mdx`、`segmented-button-code.mdx`、`side-navigation-code.mdx`、`proximity-pairing-code.mdx` | Design / Code 双模的 Code 侧正文（**不进 `meta.json`**；由 `page.tsx` 直取渲染，URL 仍可直达） |
 | `src/components/ai/` | Ask AI：`AiAssistant` 门闩 + `search` 浮动面板（AI Elements） |
 | `src/components/ai-elements/` | AI Elements（conversation / message / prompt / tool） |
@@ -93,7 +94,7 @@
 | `docs/superpowers/` | Agent 历史 specs / plans（非对外；与站点内容无关，路径和待办不作为当前实现依据） |
 | `docs/design-references/` | 参考站点截图（typotab.com、aiforui.dev；非对外） |
 | `docs/research/` | 调研笔记（`aiforui.dev` → `/resources`；`typotab.com` → Landing typotab） |
-| `src/lib/git-file-mtime.ts` | 文档「更新时间」（git 最后提交日） |
+| `src/lib/git-file-mtime.ts` / `git-file-mtime.test.mjs` | 文档「更新时间」（git 最后提交日；一次 `git log` 取全部文件，进程内缓存，dev 下新提交需重启才刷新） |
 | `src/lib/recent-docs.ts` | Landing「最近更新」：按 git 提交时间排序的 OS4 文档（跳过总览页与 `-code` 伴生页） |
 | `src/lib/icons.ts` | 图标 manifest 读取 |
 | `src/lib/icon-query.ts` / `icon-query.test.mjs` | 图标筛选、Unicode / 色彩格式化、预览布局及纯逻辑测试 |
@@ -109,6 +110,7 @@
 
 ## 变更摘要
 
+- **2026-12-04**：全仓文档同步。`/docs` 默认入口改记为 OS4 标题栏页（`/docs/os4/components/navigation/top-app-bar`），`/docs/os5` 同步；补记 OS4 侧栏暂不展示的 4 个一级目录（`hidden-sidebar-sections.ts` + `HiddenSidebarSections`）与通用设计标准下 `!layout` 等排除项；单测计数改为 40 suites / 140 tests（新增 `git-file-mtime.test.mjs`）；目录树补上 `DocsModeSwitch`、`docs-version-tabs`、`git-file-mtime`。
 - **2026-11-12**：全仓文档同步。补记 Figma Token 绑定检查（`/tools/token-check`、`POST /api/token-check`、`src/lib/token-check/`、Arc 组件、`tokens/figma/` 快照、`scripts/token-check/`）在 README / AGENTS / 本索引 / technical-design 的目录树与入口；单测计数改为 39 suites / 138 tests；deployment 增加 Token 检查环境变量一节；roadmap 更新 Token 检查进度（第一期已合入 `main`，值匹配与悬停详情卡随 !10 合入）；补记隐藏页机制（`hidden-nav-pages.ts`）。新增根目录 [DESIGN.md](../DESIGN.md)，按 Google DESIGN.md 规范（alpha，YAML Token + 正文）记录文档站自身的视觉与交互约定，可用 `npx -y @google/design.md lint DESIGN.md` 校验。
 - **2026-10-13**：Ask AI 模型改为 `amber_ai/claude-sonnet-5`（`ppio/pa/claude-sonnet-4-6` 已下线）；staging 与 prod 均已发布。单测计数仍为 15 suites / 35 tests，补记 `document-sources`；目录树补上 `SkipLink`、全站 `error` / `not-found` / `robots`。`docs/superpowers/plans/` 中 Ask AI、图标字体两份计划标为已失效，彩蛋计划标为已执行完毕。
 - **2026-08-21**：全仓文档同步：补齐图标查询单测与当前 14 suites / 32 tests，修正图标资产从 SVG 到 5 套可变字体的旧称，更新 `/icons` 能力、IA 与 947 glyph 路线图状态，并扩充调研目录索引。

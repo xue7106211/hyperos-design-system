@@ -199,7 +199,7 @@ src/
     ui/                 # shadcn 基础组件（仅服务于 Ask AI 等站点 chrome，非文档 Web demo）
     arc/                # Arc 组件源码（手动拷入并本地化；仅工具页使用）
     token-check/        # /tools/token-check 页面 UI（报告、问题清单、导出）
-    docs/               # DocsVersionSwitcher、FigmaJumpButton、DocMeta、DocsDesignCodePilot、HiddenNavSidebar
+    docs/               # DocsVersionSwitcher、FigmaJumpButton、DocMeta、DocsDesignCodePilot、DocsModeSwitch、HiddenNavSidebar、HiddenSidebarSections
     easter-egg/         # 全站彩蛋（根布局挂载；短时连点打开签名浮层）
     home/               # Landing：PillNav + typotab（TypoHero / TypoDesignLanguage / TypoValueProp / TypoRecentUpdates / TypoFaq 等）；资源页共用 PillNav
     resources/          # /resources：Hero、Catalog、CodexNav、FeatureCard、Tools、Topics、MatrixRain 等
@@ -208,7 +208,7 @@ src/
     BackToTop.tsx       # 「返回顶部」（首页不挂；/resources 经 ResourcesBackToTop 使用）
     SkipLink.tsx        # 「跳到正文」（文档页 #nd-page，其余 #main；根布局挂载）
     HyperOSLogo.tsx     # 站点 Logo（light / dark）
-  lib/                  # source、layout、shared、resources、icons、recent-docs、hidden-nav-pages、tina-docs*、ai/、token-check/、cn、utils（shadcn）等
+  lib/                  # source、layout、shared、resources、icons、recent-docs、docs-version-tabs、hidden-nav-pages、hidden-sidebar-sections、git-file-mtime、tina-docs*、ai/、token-check/、cn、utils（shadcn）等
 source.config.ts        # MDX frontmatter Zod schema
 next.config.mjs         # Next.js + fumadocs-mdx；/docs 重定向与旧路径兼容
 proxy.ts                # Markdown 内容协商（.md / Accept 重写）
@@ -243,10 +243,11 @@ package-lock.json       # npm 锁文件
 
 `content/docs/{os}/resources/` 为资源总览（不进入 docs 侧栏一级）。**HyperOS 图标库**在独立页 [`/icons`](/icons)（无 docs 侧栏；与首页/资源共用 PillNav；套件切换为页内二级导航）；入口在 [设计资源中心](/resources) 与文档内链。
 
-- **默认版本**：`/docs` → `/docs/os4`（`next.config.mjs` 重定向）
+- **默认入口**：`/docs` → `/docs/os4/components/navigation/top-app-bar`（`next.config.mjs` 临时重定向；对应 `src/lib/shared.ts` 的 `docsEntryRoute`）。OS4 内容还少，先落到标题栏页；内容补齐后改回 `/docs/os4`，并同步 README、`docs/information-architecture.md`、`docs/technical-design.md` 里的同一说明
 - **版本切换**：侧边栏 `DocsVersionSwitcher`（`src/components/docs/`）；配置见 `src/lib/shared.ts`（`docsVersions`）与 `src/lib/docs-version-tabs.ts`
 - **旧路径兼容**：`/docs/foundations/...` 等永久重定向到新 IA（见 `next.config.mjs`）
-- **OS5**：侧栏可见但禁用；`/docs/os5` 暂重定向到 OS4，待内容发布后移除
+- **OS5**：侧栏可见但禁用；`/docs/os5` 暂重定向到 OS4 标题栏页，`/docs/os5/*` 重定向到 OS4 同路径页，待内容发布后移除
+- **OS4 暂不开放的侧栏入口**：人机交互标准、设计模式、系统特性与能力标准、多端设备标准 4 个一级目录仍在 `content/docs/os4/meta.json` 和正文里，渲染侧栏和上一页/下一页时跳过（`src/lib/hidden-sidebar-sections.ts` + `src/components/docs/HiddenSidebarSections.tsx`），直接打开 URL 仍可达。通用设计标准下的布局、动效、文案指南、包容性设计用 `general/meta.json` 里的 `!layout` 等写法排除
 - **设计资源中心**：`/resources`（Landing `PillNav`「设计资源」；当前页短圆角底线选中态）；独立 hub，内容数据在 `src/lib/resources.ts`，组件在 `src/components/resources/`；Catalog（`#catalog`）设计类条目多数跳转页内锚点（`#components` / `#design-tools` / `#design-token` / `#fonts` / `#brand`），**Icon** 直达 [`/icons`](/icons)；右侧 Codex 导航见 `ResourcesCodexNav` + `resourcesPageAnchors`；「返回顶部」仅挂在 `/resources`（首页不挂，避免与 Ask AI 右下角入口重叠）
 - **设计模式**（侧栏名；路径 `best-practices/`）：总览 + 二级占位页（页面模式 / 加载与刷新 / 下载 / 状态提示 / 启动 / 引导 / 资源选择 / 系统分享 / 自升级 / 系统能力衔接 / 数据图表化）；OS5 同步占位
 - **多端设备标准**（路径 `multi-device/`）：总览 + 二级占位页（设备特性发挥 / 设备互通与跨设备协同 / 应用最佳实践）；OS5 同步占位
@@ -387,7 +388,7 @@ Design 页旁若存在同名 `*-code.mdx`（**故意不进 `meta.json`**），`s
 仓库有少量纯逻辑单测，用 **Node 内置 test runner**（`node:test` + `node:assert`），**没有** `npm test` script、也没引入 Jest / Vitest。
 
 ```bash
-node --test "src/**/*.test.mjs"   # 全部（当前 39 suites / 138 tests）
+node --test "src/**/*.test.mjs"   # 全部（当前 40 suites / 140 tests）
 node --test src/lib/ai/search-docs.test.mjs   # 单个文件
 ```
 
@@ -396,6 +397,7 @@ node --test src/lib/ai/search-docs.test.mjs   # 单个文件
 | `src/lib/ai/search-docs.test.mjs` | Ask AI 检索层：查询归一化、OS4 过滤、「无结果」与「检索故障」区分 |
 | `src/lib/ai/document-sources.test.mjs` | Ask AI 回答来源：优先正文 Markdown 引用，否则回退到已完成的 search 结果 |
 | `src/lib/icon-query.test.mjs` | 图标查询、Unicode / 色彩格式化与字形预览布局计算 |
+| `src/lib/git-file-mtime.test.mjs` | 文档「更新时间」：一次 `git log` 解析出各文件最后提交时间 |
 | `src/components/easter-egg/rapid-click.test.mjs` | 彩蛋连点判定 `recordRapidClick` |
 | `src/lib/token-check/*.test.mjs`（9 个文件） | Token 绑定检查：链接解析、排除规则、属性提取、引擎、按修复归并、值匹配、复核状态、Markdown 导出、API 服务层 |
 
@@ -406,7 +408,7 @@ node --test src/lib/ai/search-docs.test.mjs   # 单个文件
 提交改动前：
 
 - [ ] `npm run build` 成功（含 `tinacms build`）
-- [ ] 若改了带 `.test.mjs` 的纯逻辑文件（Ask AI 检索、图标查询、Token 绑定检查、彩蛋连点等），`node --test "src/**/*.test.mjs"` 全绿
+- [ ] 若改了带 `.test.mjs` 的纯逻辑文件（Ask AI 检索、图标查询、文档更新时间、Token 绑定检查、彩蛋连点等），`node --test "src/**/*.test.mjs"` 全绿
 - [ ] 新页面已在 `meta.json` 注册
 - [ ] 未破坏 `docs/` 工程设计文档
 - [ ] 未添加 Storybook / Web 组件 playground

@@ -47,10 +47,10 @@ npm run tokens:import -- /path/to/OS4Token  # Figma Variables 导出 → tokens/
 单元测试用 Node 内置 runner（没有 `npm test` script，也未引入 Jest / Vitest）：
 
 ```bash
-node --test "src/**/*.test.mjs"   # 当前 39 suites / 138 tests
+node --test "src/**/*.test.mjs"   # 当前 40 suites / 140 tests
 ```
 
-覆盖范围：Ask AI 检索层（`src/lib/ai/search-docs.test.mjs`）、回答来源（`src/lib/ai/document-sources.test.mjs`）、图标查询与预览计算（`src/lib/icon-query.test.mjs`）、Token 绑定检查引擎（`src/lib/token-check/*.test.mjs`）及彩蛋连点判定（`src/components/easter-egg/rapid-click.test.mjs`）。约定见 [AGENTS.md](AGENTS.md)「单元测试」。
+覆盖范围：Ask AI 检索层（`src/lib/ai/search-docs.test.mjs`）、回答来源（`src/lib/ai/document-sources.test.mjs`）、图标查询与预览计算（`src/lib/icon-query.test.mjs`）、文档更新时间（`src/lib/git-file-mtime.test.mjs`）、Token 绑定检查引擎（`src/lib/token-check/*.test.mjs`）及彩蛋连点判定（`src/components/easter-egg/rapid-click.test.mjs`）。约定见 [AGENTS.md](AGENTS.md)「单元测试」。
 
 生产 Docker 构建只跑 `npx next build`（不跑 `tinacms build`）。部署流程（MiFlow / Matrix、分支与环境）见 [docs/deployment.md](docs/deployment.md)；镜像定义见根目录 `Dockerfile`。
 
@@ -58,7 +58,7 @@ node --test "src/**/*.test.mjs"   # 当前 39 suites / 138 tests
 
 ```text
 content/docs/        # 网站 MDX 文档（对外）
-  os4/               # HyperOS 4 规范（当前默认，/docs → /docs/os4）
+  os4/               # HyperOS 4 规范（当前默认，/docs → /docs/os4/components/navigation/top-app-bar）
     general/         # 通用设计标准
     components/      # 控件与组件
     interaction/     # 人机交互标准
@@ -99,7 +99,7 @@ src/
     ui/              # shadcn 基础组件（Ask AI chrome）
     arc/             # Arc 组件源码（仅工具页使用）
     token-check/     # /tools/token-check 页面 UI
-    docs/            # DocsVersionSwitcher、FigmaJumpButton、DocMeta、DocsDesignCodePilot、HiddenNavSidebar
+    docs/            # DocsVersionSwitcher、FigmaJumpButton、DocMeta、DocsDesignCodePilot、DocsModeSwitch、HiddenNavSidebar、HiddenSidebarSections
     easter-egg/      # 全站彩蛋（根布局挂载；短时连点打开签名浮层）
     home/            # Landing：PillNav + typotab；资源页共用 PillNav
     resources/       # /resources：Hero、Catalog、CodexNav、FeatureCard、Tools、Topics、MatrixRain 等
@@ -108,7 +108,7 @@ src/
     BackToTop.tsx    # 「返回顶部」（首页不挂；/resources 使用）
     SkipLink.tsx     # 「跳到正文」（文档页 #nd-page，其余 #main；根布局挂载）
     HyperOSLogo.tsx  # 站点 Logo
-  lib/               # source、layout、shared、resources、icons、recent-docs、hidden-nav-pages、tina-docs*、ai/、token-check/、cn、utils 等
+  lib/               # source、layout、shared、resources、icons、recent-docs、docs-version-tabs、hidden-nav-pages、hidden-sidebar-sections、git-file-mtime、tina-docs*、ai/、token-check/、cn、utils 等
 public/
   logo/              # HyperOS Logo 静态资源
   home/              # Landing 页静态图
@@ -138,7 +138,7 @@ CLAUDE.md            # 指向 AGENTS.md
 
 参考模板：[content/docs/os4/components/actions/button.mdx](content/docs/os4/components/actions/button.mdx) · 含多图示例：[containers/drawer.mdx](content/docs/os4/components/containers/drawer.mdx)
 
-> `/docs` 默认进入 OS4；旧路径（如 `/docs/foundations/...`、`/docs/os4/foundations/...`）会 301 到新 IA（见 `next.config.mjs`）。图标库：`/icons`（旧路径 `resources/icons`、`icons`、`foundations/iconography`、`general/icons` 会重定向至此）。
+> `/docs` 默认进入 OS4 标题栏页（`/docs/os4/components/navigation/top-app-bar`）；旧路径（如 `/docs/foundations/...`、`/docs/os4/foundations/...`）会 301 到新 IA（见 `next.config.mjs`）。图标库：`/icons`（旧路径 `resources/icons`、`icons`、`foundations/iconography`、`general/icons` 会重定向至此）。
 
 ### Figma Embed 示例
 
