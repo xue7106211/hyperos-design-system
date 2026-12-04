@@ -290,7 +290,7 @@ package-lock.json       # npm 锁文件
 
 ### Design / Code 双模页（Agent 必读）
 
-Design 页旁若存在同名 `*-code.mdx`（**故意不进 `meta.json`**），`src/app/docs/[[...slug]]/page.tsx` 会把它当作 Code 面板。当前已接上的是「抽屉浮窗」`drawer-code.mdx`、「标题栏」`top-app-bar-code.mdx`、「按钮」`button-code.mdx`、「弹窗」`dialog-code.mdx`、「搜索栏」`search-bar-code.mdx`、「菜单」`menu-code.mdx`、「行动操作按钮」`floating-action-button-code.mdx`、「信息提示条」`noticebar-code.mdx`、「开关」`switch-code.mdx`、「索引条」`index-bar-code.mdx`、「列表」`list-code.mdx`、「时间/日期选择器」`date-time-picker-code.mdx`、「新事件提示」`badge-code.mdx`、「导航栏」`bottom-navigation-code.mdx`、「工具栏」`bottom-toolbar-code.mdx`、「标签栏」`tabs-code.mdx`、「分段控制按钮」`segmented-button-code.mdx` 和「侧边导航栏」`side-navigation-code.mdx`。
+Design 页旁若存在同名 `*-code.mdx`（**故意不进 `meta.json`**），`src/app/docs/[[...slug]]/page.tsx` 会把它当作 Code 面板。当前已接上的是「抽屉浮窗」`drawer-code.mdx`、「标题栏」`top-app-bar-code.mdx`、「按钮」`button-code.mdx`、「弹窗」`dialog-code.mdx`、「搜索栏」`search-bar-code.mdx`、「菜单」`menu-code.mdx`、「行动操作按钮」`floating-action-button-code.mdx`、「信息提示条」`noticebar-code.mdx`、「开关」`switch-code.mdx`、「索引条」`index-bar-code.mdx`、「列表」`list-code.mdx`、「时间/日期选择器」`date-time-picker-code.mdx`、「新事件提示」`badge-code.mdx`、「导航栏」`bottom-navigation-code.mdx`、「工具栏」`bottom-toolbar-code.mdx`、「标签栏」`tabs-code.mdx`、「分段控制按钮」`segmented-button-code.mdx`、「侧边导航栏」`side-navigation-code.mdx` 和「设备连接弹窗」`proximity-pairing-code.mdx`。
 
 - 判定是命名约定，不是全站默认；没有伴生文件的页面不会出现切换
 - 直达 `*-code` URL 仍渲染那一份正文本身，不套 Design 页的切换

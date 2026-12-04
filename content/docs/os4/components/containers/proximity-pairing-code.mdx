@@ -1,0 +1,405 @@
+---
+title: 设备连接弹窗 · 代码
+description: PairingDialog 工程接入说明——IoT 设备配对弹窗的结构、接口与使用示例
+status: stable
+platforms: [android]
+---
+
+## 简介
+
+该控件弹窗仅针对 IoT 设备配对业务场景使用，是强场景绑定控件。
+
+![配对弹窗效果](/media/os4/components/containers/proximity-pairing/code/overview.png)
+
+特点：
+
+1. 业务侧使用时，务必将其设置为系统级弹窗，其高度为固定高度，不受多窗口形态影响（分屏与自由小窗）
+2. 内容区域提供自定义区
+3. 操作按钮以及提示反馈固定居底
+4. 除右上角关闭按钮及底部按钮外，所有内容区域均可进行整体滑动
+
+## 结构
+
+整体结构见下图，主要包含如下结构：
+
+1. 标题区域（Title）
+2. 正文区域（Message）
+3. 标题下方的图片区域（LabelImage）
+4. 关闭图标
+5. 自定义内容区域（customView）
+6. 按钮操作区域（Button）
+7. 提示反馈区域（FeedbackMessage）
+8. 单选区域（Checkbox）
+
+<SpecImageGrid
+  cols={3}
+  items={[
+    {
+      src: '/media/os4/components/containers/proximity-pairing/code/message.png',
+      alt: '标题、正文与底部按钮',
+      caption: '标题、正文与底部按钮',
+    },
+    {
+      src: '/media/os4/components/containers/proximity-pairing/code/feedback.png',
+      alt: '卖点图与操作反馈',
+      caption: '卖点图与操作反馈',
+    },
+    {
+      src: '/media/os4/components/containers/proximity-pairing/code/checkbox.png',
+      alt: '自定义内容与单选',
+      caption: '自定义内容与单选',
+    },
+  ]}
+/>
+
+## 接口
+
+### 构造方法
+
+```java
+public PairingDialog(@NonNull Context context)
+
+public PairingDialog(@NonNull Context context, int themeResId)
+
+public PairingDialog(@NonNull Context context, boolean cancelable, @Nullable OnCancelListener cancelListener)
+```
+
+### 内容填充方法
+
+```java
+// 设置标题
+public void setTitle(CharSequence title)
+public void setTitle(@StringRes int titleId)
+
+// 设置正文 message
+public void setMessage(CharSequence message)
+public void setMessage(@StringRes int messageResId)
+
+// 设置单选提示内容
+public void setCheckbox(boolean isChecked, CharSequence checkboxMessage)
+// 判断单选控件是否被选中
+public boolean isChecked()
+
+// 设置卖点图片
+public void setLabelImage(Drawable labelDrawable)
+public void setLabelImage(int labelDrawableResId)
+// 带宽高设置卖点图片
+public void setLabelImage(Drawable labelDrawable, int width, int height)
+public void setLabelImage(int labelDrawableResId, int width, int height)
+
+// 添加按钮
+public void setButton(int whichButton, CharSequence text, boolean clickAutoDismissible, OnClickListener listener)
+
+// 设置关闭图标点击监听
+public void setCloseClickListener(OnClickListener listener)
+
+// 设置自定义内容布局
+public void setCustomView(View view)
+public void setCustomView(@LayoutRes int layoutResId)
+
+// 设置操作反馈区域提示内容
+public void setFeedbackMessage(CharSequence feedbackMessage)
+
+// 获取 TitleView
+public TextView getTitleView()
+
+// 获取 MessageView
+public AppCompatTextView getMessageView()
+
+// 获取 LabelImageView
+public AppCompatImageView getLabelImageView()
+
+// 获取操作反馈区域 view
+public TextView getFeedbackMessageView()
+
+// 获取按钮区域 view
+public ViewGroup getButtonPanel()
+```
+
+### 操作效果辅助方法
+
+```java
+// 由于配对弹窗是定高显示，业务侧自定义内容若高度较小于定高的高度，则底部会留有较多空白区域
+// 因此业务可决定是否将自定义的内容区域在可见可用的高度范围内进行整体垂直居中显示
+// 默认为开启状态 true
+public void setCustomViewVerticalCenterEnabled(boolean enabled)
+
+// 显示或者隐藏按钮区域，按钮区域和操作反馈区域只能同时显示其中一个区域
+// 若设置为 true 则表示按钮区域显示，操作反馈区域进行自动隐藏
+// 若设置为 false 则表示按钮区域隐藏，操作反馈区域自动显示
+public void showOrHideDialogButtonPanel(boolean show)
+
+// 显示或者隐藏操作反馈区域，按钮区域和操作反馈区域只能同时显示其中一个区域
+// 若设置为 true 则表示操作反馈区域显示，按钮区域进行自动隐藏
+// 若设置为 false 则表示操作反馈区域隐藏，按钮区域自动显示
+public void showOrHideFeedbackMessage(boolean show)
+
+// 判断按钮区域是否可见
+public boolean isButtonPanelVisible()
+
+// 判断操作反馈区域是否可见
+public boolean isFeedbackMessageVisible()
+
+// 显示操作反馈区域
+public void showFeedbackMessage()
+
+// 隐藏操作反馈区域
+public void hideFeedbackMessage()
+
+// 是否辅助开启底部小白条隐藏逻辑，主要用于业务侧需要在显示弹窗时隐藏页面底部小白条
+// 开启后，则业务主动隐藏小白条后，弹窗距离窗口底部的边距就不计算上小白条的高度，否则尽管隐藏了
+// 页面底部小白条，弹窗距离窗口的底部间距依旧是加上小白条高度的
+public void setNavigationBarHiddenEnabled(boolean navigationBarHiddenEnabled)
+```
+
+### 继承自 AlertDialog 的常用接口
+
+```java
+// 是否开启振动效果
+public void setHapticFeedbackEnabled(boolean hapticFeedbackEnabled)
+
+// 添加动画执行监听
+public void setOnShowAnimListener(OnDialogShowAnimListener listener)
+```
+
+## 使用
+
+### 使用 Demo
+
+```java
+PairingDialog pairingDialog = new PairingDialog(PairingDialogDemo.this);
+
+pairingDialog.setTitle("发现 Redmi Buds 4 Pro");
+
+final View contentView = View.inflate(PairingDialogDemo.this, R.layout.pairing_dialog_fast_connect_demo, null);
+
+// 设置自定义内容区
+pairingDialog.setCustomView(contentView);
+
+// 添加按钮时，第 3 个参数如果设置为 true，则按钮点击后则自动会触发弹窗 dismiss 操作
+// 若第 3 个参数设置为 false，则点击按钮后则不会主动触发 dismiss 操作
+// 主要用于进行操作反馈的显示
+pairingDialog.setButton(DialogInterface.BUTTON_POSITIVE, "连接", true, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, "button " + which, Toast.LENGTH_SHORT).show();
+    }
+});
+
+// 添加点击关闭图标的「点击事件」
+pairingDialog.setCloseClickListener(new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, "点击 close", Toast.LENGTH_SHORT).show();
+    }
+});
+// 设置单选内容
+pairingDialog.setCheckbox(true, "允许访问通讯录");
+
+pairingDialog.show();
+```
+
+```java
+PairingDialog pairingDialog = new PairingDialog(PairingDialogDemo.this);
+
+pairingDialog.setTitle("Redmi Buds 5 Pro");
+
+final View contentView = View.inflate(PairingDialogDemo.this, R.layout.pairing_dialog_blue_tooth_demo, null);
+
+pairingDialog.setCustomView(contentView);
+
+// 注意 setButton() 的第 3 个参数设置为 false，为了进行操作提示信息的展示
+pairingDialog.setButton(DialogInterface.BUTTON_NEGATIVE, "连接", false, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, String.valueOf(which), Toast.LENGTH_SHORT).show();
+        if (dialog instanceof PairingDialog) {
+            // 在点击按钮的事件监听中，显示操作反馈的提示信息
+            // 1. 设置操作反馈信息
+            ((PairingDialog) dialog).setFeedbackMessage("正在连接...");
+            // 2. 显示操作反馈提示区
+            ((PairingDialog) dialog).showFeedbackMessage();
+            // 3. 模拟业务侧进行点击后的逻辑处理
+            contentView.postDelayed(() -> {
+                ((PairingDialog) dialog).hideFeedbackMessage();
+                TextView titleView = ((PairingDialog) dialog).getTitleView();
+                if (titleView != null) {
+                    titleView.setText("Redmi Buds 5 Pro 连接失败");
+                }
+                AppCompatTextView messageView = ((PairingDialog) dialog).getMessageView();
+                if (messageView != null) {
+                    messageView.setText("请断开已连接设备后重新尝试");
+                    if (messageView.getVisibility() == View.GONE) {
+                        messageView.setVisibility(View.VISIBLE);
+                    }
+                }
+                Button button = ((PairingDialog) dialog).getButton(DialogInterface.BUTTON_NEGATIVE);
+                if (button != null) {
+                    button.setText("重试");
+                }
+            }, 2000);
+        }
+    }
+});
+
+pairingDialog.setCloseClickListener(new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, "点击 close", Toast.LENGTH_SHORT).show();
+    }
+});
+
+pairingDialog.show();
+```
+
+```java
+PairingDialog pairingDialog = new PairingDialog(PairingDialogDemo.this);
+
+pairingDialog.setTitle("Redmi Buds 5 Pro");
+
+View contentView = View.inflate(PairingDialogDemo.this, R.layout.pairing_dialog_airport_2_photo_demo, null);
+
+pairingDialog.setCustomView(contentView);
+
+pairingDialog.setButton(DialogInterface.BUTTON_NEGATIVE, "更多设置", false, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, "button " + which, Toast.LENGTH_SHORT).show();
+    }
+});
+
+pairingDialog.setOnShowListener(new DialogInterface.OnShowListener() {
+    @Override
+    public void onShow(DialogInterface dialog) {
+        if (dialog instanceof PairingDialog) {
+            // 模拟业务动态判断是否为非首次连接，如果非首次连接，则不显示「更多设置」按钮
+            ((PairingDialog) dialog).showOrHideDialogButtonPanel(false);
+        }
+    }
+});
+
+pairingDialog.setCloseClickListener(new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, "点击 close", Toast.LENGTH_SHORT).show();
+    }
+});
+
+pairingDialog.show();
+```
+
+```java
+PairingDialog pairingDialog = new PairingDialog(PairingDialogDemo.this);
+
+pairingDialog.setTitle("Redmi Buds 5 Pro");
+final View contentView = View.inflate(PairingDialogDemo.this, R.layout.pairing_dialog_blue_tooth_seling_point_demo, null);
+
+pairingDialog.setCustomView(contentView);
+
+if (!(miuix.os.Build.IS_FLIP && DeviceHelper.isTinyScreen(this))) {
+    // 设置卖点信息图
+    pairingDialog.setLabelImage(getDrawable(R.drawable.pairing_connet_label), WRAP_CONTENT, MiuixUIUtils.dp2px(this, 48));
+}
+
+pairingDialog.setButton(DialogInterface.BUTTON_NEGATIVE, "连接", true, new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, "button " + which, Toast.LENGTH_SHORT).show();
+    }
+});
+
+pairingDialog.setCloseClickListener(new DialogInterface.OnClickListener() {
+    @Override
+    public void onClick(DialogInterface dialog, int which) {
+        Toast.makeText(PairingDialogDemo.this, "点击 close", Toast.LENGTH_SHORT).show();
+    }
+});
+
+pairingDialog.show();
+```
+
+### 手机端隐藏小白条
+
+若业务侧使用空 Activity 拉起显示配对弹窗，则参考以下示例 Demo。
+
+```java
+public class PairingDialogActivity extends AppCompatActivity {
+
+    private PairingDialog mPairingDialog;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Window dialogWindow = showPairingDialog();
+        // 判断是否为全面屏手势
+        boolean fullScreenGestureMode = MiuixUIUtils.isFullScreenGestureMode(this);
+        if (!Build.IS_TABLET && fullScreenGestureMode) {
+            // 使用 dialog.getWindow() 进行小白条的隐藏
+            Objects.requireNonNull(dialogWindow).getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            );
+        }
+        // 适配 O80，横屏方向钻孔问题
+        boolean isFlipTinyScreen = miuix.os.Build.IS_FLIP && DeviceHelper.isTinyScreen(this);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P && !isFlipTinyScreen) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        }
+    }
+
+    public Window showPairingDialog() {
+        if (mPairingDialog != null) {
+            mPairingDialog.dismiss();
+            mPairingDialog = null;
+        }
+        mPairingDialog = new PairingDialog(PairingDialogActivity.this);
+        mPairingDialog.setTitle("发现 Redmi Buds 4 Pro");
+        final View contentView = View.inflate(PairingDialogActivity.this, R.layout.pairing_dialog_fast_connect_demo, null);
+        mPairingDialog.setCustomView(contentView);
+        mPairingDialog.setButton(DialogInterface.BUTTON_POSITIVE, "连接", true, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                Toast.makeText(PairingDialogActivity.this, "button " + which, Toast.LENGTH_SHORT).show();
+            }
+        });
+        mPairingDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                if (mPairingDialog == dialog) {
+                    // 弹窗关闭时，需要将透明 activity 退出
+                    finish();
+                }
+            }
+        });
+        mPairingDialog.setCloseClickListener(new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                Toast.makeText(PairingDialogActivity.this, "点击 close", Toast.LENGTH_SHORT).show();
+            }
+        });
+        // 这里 demo 逻辑是仅针对手机 / Fold 设备进行小白条的隐藏
+        if (!Build.IS_TABLET) {
+            // 如果要隐藏配对弹窗的小白条，则需要将下面 enabled 设置为 true
+            // 其作用主要是在计算弹窗底部显示位置时规避小白条高度垫高逻辑
+            mPairingDialog.setNavigationBarHiddenEnabled(true);
+        }
+        mPairingDialog.show();
+        return mPairingDialog.getWindow();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (mPairingDialog != null) {
+            // activity 退出时，恢复显示小白条
+            Window window = mPairingDialog.getWindow();
+            Objects.requireNonNull(window).getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_VISIBLE
+            );
+            mPairingDialog.dismiss();
+            mPairingDialog = null;
+        }
+    }
+}
+```
+
+## 常见问题
