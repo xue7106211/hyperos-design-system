@@ -225,6 +225,7 @@ curl -i -X POST https://<域名>/api/chat -H 'Content-Type: application/json' -d
 | 构建成功，发布报「镜像版本不存在」 | ① tag 写成了 `镜像名:tag`；② 仓库绑定不一致；③ 构建未完成就发布 | 发布字段只填 tag；核对镜像仓库路径；等 push + register 完成 |
 | 流水线发布失败，但实例已是新 tag | 自动发布失败，手动已成功 | 以 Matrix 实例为准 |
 | 反复「重新执行」同一流水线 | 配置未改，或正式线不含发布步骤 | 先改配置或 Matrix 手动发；空跑无意义 |
+| `prod:构建并推送docker镜像` 报静态页超过 60 秒，并出现 `Failed to load dynamic font` / `EPIPE` | `next/og` 在构建期为每篇文档拉 Google Fonts，构建机访问不到，OG 与文档页一起超时 | OG 路由改为请求时生成，不在 `next build` 预渲染 |
 
 **读流水线对照**：
 
