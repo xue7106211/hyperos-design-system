@@ -8,7 +8,7 @@
 > - **一级目录的模块总览**：通用设计标准保留侧栏中的 `index`。控件与组件不再单列总览。人机交互标准、设计模式、系统特性与能力标准、多端设备标准仍在 `meta.json` 与正文中，OS4 侧栏渲染时跳过（见 `src/lib/hidden-sidebar-sections.ts`）
 > - 侧栏已按本列表落地；后续改动请同步 `content/docs/os4/**/meta.json`
 > - Landing「设计资源」入口 `/resources` **不属于** docs 侧栏；见 [information-architecture.md](./information-architecture.md)
-> - Code 侧正文（`drawer-code.mdx`、`top-app-bar-code.mdx`、`button-code.mdx`、`dialog-code.mdx`、`search-bar-code.mdx`、`menu-code.mdx`、`floating-action-button-code.mdx`、`noticebar-code.mdx`、`switch-code.mdx`、`index-bar-code.mdx`、`list-code.mdx`、`date-time-picker-code.mdx`、`badge-code.mdx`、`bottom-navigation-code.mdx`、`bottom-toolbar-code.mdx`）**故意不进侧栏 / `meta.json`**（同目录 `{页面}-code.mdx` 约定；机制见 [technical-design.md §5.4](./technical-design.md)），本对照表中不体现
+> - Code 侧正文（`drawer-code.mdx`、`top-app-bar-code.mdx`、`button-code.mdx`、`dialog-code.mdx`、`search-bar-code.mdx`、`menu-code.mdx`、`floating-action-button-code.mdx`、`noticebar-code.mdx`、`switch-code.mdx`、`index-bar-code.mdx`、`list-code.mdx`、`date-time-picker-code.mdx`、`badge-code.mdx`、`bottom-navigation-code.mdx`、`bottom-toolbar-code.mdx`、`tabs-code.mdx`、`segmented-button-code.mdx`、`side-navigation-code.mdx`）**故意不进侧栏 / `meta.json`**（同目录 `{页面}-code.mdx` 约定；机制见 [technical-design.md §5.4](./technical-design.md)），本对照表中不体现
 
 ---
 

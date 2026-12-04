@@ -28,7 +28,7 @@
 - [x] OS4「按钮 Button」规范按源稿入库（配图 `public/media/os4/components/actions/button/`；维护人 / Figma 节点已绑定）
 - [x] Ask AI 文档问答助手（AI Elements + shadcn UI；`POST /api/chat` + `@ai-sdk/anthropic` 小米网关；Orama `searchDocs` 仅 OS4；线上 Matrix **编辑 → 主容器环境变量** 注入 `MI_LLM_*`；spec 见 [ai-assistant-design](./superpowers/specs/2026-08-11-ai-assistant-design.md)；步骤见 [deployment.md](./deployment.md)）
 - [x] 侧栏「设计模式」（原「应用最佳实践标准」；路径 `best-practices/`）补齐二级占位页（OS4/OS5）；首页移除「返回顶部」；永久删除「多场景设计最佳实践」区块（`TypoApps` + `public/home/app-icons`）
-- [x] 文档页 Design / Code 双模（约定为同目录 `{页面}-code.mdx`：抽屉浮窗、标题栏、按钮、弹窗、搜索栏、菜单、行动操作按钮、信息提示条、开关、索引条、列表、时间/日期选择器、新事件提示、导航栏、工具栏；不进侧栏；元信息栏 segmented 切换 + Code 模式 TOC portal；机制见 [technical-design.md §5.4](./technical-design.md)）
+- [x] 文档页 Design / Code 双模（约定为同目录 `{页面}-code.mdx`：抽屉浮窗、标题栏、按钮、弹窗、搜索栏、菜单、行动操作按钮、信息提示条、开关、索引条、列表、时间/日期选择器、新事件提示、导航栏、工具栏、标签栏、分段控制按钮、侧边导航栏；不进侧栏；元信息栏 segmented 切换 + Code 模式 TOC portal；机制见 [technical-design.md §5.4](./technical-design.md)）
 
 ## 下一步
 

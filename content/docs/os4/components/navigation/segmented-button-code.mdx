@@ -1,0 +1,386 @@
+---
+title: 分段控制按钮 · 代码
+description: FilterSortView 工程接入说明——等宽分段按钮、材质效果与吸顶场景
+platforms: [android]
+maintainer: 冯晓洁
+maintainerOpenId: ou_e169312827003a3ed35a373b94e87452
+---
+
+面向业务方的 MIUIX 4.0 分段按钮（`FilterSortView`）接入手册，涵盖快速接入、API 说明、材质效果、典型场景与 Demo 索引。
+
+**适用范围**：本文档适用于 MIUIX 4.0 及以上版本，控件位于 `miuix.miuixbasewidget.widget` 包下。若业务侧仅使用 miuix-samples 中的整合形态（悬浮分段按钮 / RecyclerView 头部筛选栏等），可直接跳到「场景化接入」章节。
+
+## 一、组件概述
+
+**FilterSortView**：等宽 pill 分段按钮，选中态通过高亮 pill 在容器内滑动切换，支持排序方向（升/降序）指示。
+
+- **全类名**：`miuix.miuixbasewidget.widget.FilterSortView`
+- **子视图**：`FilterSortView.TabView`
+- **典型用途**：列表页排序 / 筛选、二级导航、ActionBar Sticky 悬浮分段按钮
+
+视觉特征：所有 Tab 共享一个圆角胶囊容器，选中项由一个高亮 pill 表示，pill 通过弹簧动画在 Tab 之间滑动切换，支持按住 pill 跟手拖拽。
+
+## 二、快速接入
+
+### 2.1 XML 声明
+
+```xml
+<miuix.miuixbasewidget.widget.FilterSortView
+    android:id="@+id/filter_sort"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="25.45dp"
+    android:layout_marginEnd="25.45dp" />
+```
+
+如需在 XML 中直接声明 Tab（等宽 / 加权 / 隐藏箭头等）：
+
+```xml
+<miuix.miuixbasewidget.widget.FilterSortView
+    android:id="@+id/filter_sort"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <view
+        android:id="@+id/tab1"
+        class="miuix.miuixbasewidget.widget.FilterSortView$TabView"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintHorizontal_weight="1"
+        android:text="男生"
+        miuix:descending="false"
+        miuix:indicatorVisibility="gone" />
+
+    <view
+        android:id="@+id/tab2"
+        class="miuix.miuixbasewidget.widget.FilterSortView$TabView"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintHorizontal_weight="1"
+        android:text="女生" />
+</miuix.miuixbasewidget.widget.FilterSortView>
+```
+
+### 2.2 代码动态添加
+
+```java
+FilterSortView view = findViewById(R.id.filter_sort);
+
+FilterSortView.TabView tab1 = view.addTab("身高");
+FilterSortView.TabView tab2 = view.addTab("体重");
+FilterSortView.TabView tab3 = view.addTab("颜值");
+
+// 默认选中
+view.setFilteredTab(tab2);
+
+// 点击回调：必须给每个 tab 设置监听器，
+// 内部会包装选中切换、pill 移动动画与触感反馈；不设置则不切换、无动画、无 haptic
+tab1.setOnClickListener(v -> {
+    boolean descending = ((FilterSortView.TabView) v).isDescending();
+    // TODO 业务响应
+});
+tab2.setOnClickListener(v -> { /* ... */ });
+tab3.setOnClickListener(v -> { /* ... */ });
+
+// 隐藏排序方向指示箭头（仅切换筛选，不做升 / 降序）
+view.setTabIncatorVisibility(FilterSortView.GONE);
+```
+
+**接入必看**：`TabView.setOnClickListener` 是唯一的选中入口。即使业务不需要监听点击，也**必须**为每个 Tab 调用 `setOnClickListener(v -> {})` 空实现——否则用户点击不会切换、无动画、无 haptic。（参考 `FilterSortViewGlassDemo` 源码注释）
+
+## 三、API 参考
+
+### 3.1 FilterSortView 常用 API
+
+类：`miuix.miuixbasewidget.widget.FilterSortView`
+
+| 方法 | 说明 |
+|---|---|
+| `TabView addTab(CharSequence text)` | 追加 Tab，默认降序 |
+| `TabView addTab(CharSequence text, int position, boolean isDescending)` | 在指定位置插入 Tab，可指定初始排序方向 |
+| `void setFilteredTab(TabView tabView)` / `setFilteredTab(int position)` | 设置默认选中项（只能有一个） |
+| `void setTabIncatorVisibility(int visibility)` | 全局设置箭头指示器可见性；仅需筛选切换（非排序）时置 `GONE` |
+| `void setStroke(boolean enabled)` / 3 参数版 | 开启 pill 容器描边（宽度、颜色可覆盖） |
+| `void setMiShadowEnabled(boolean)` | 开启 pill 容器**弥散阴影**（用于悬浮场景） |
+| `void setMaterialEnabled(boolean)` | 开启**高级材质**（玻璃 / 模糊混色 / 高光描边） |
+| `void setFollowTouch(boolean)` | 开启 / 关闭**跟手滑动**（按住 pill 横向拖拽吸附） |
+| `void setEnabled(boolean)` | 禁用 / 启用整个控件 |
+
+### 3.2 FilterSortView.TabView 内部类
+
+| 方法 | 说明 |
+|---|---|
+| `void setOnClickListener(...)` | **必须调用**，包装选中切换 + 动画 + haptic |
+| `boolean isDescending()` | 当前排序方向 |
+| `void setDescendingEnabled(boolean)` | 关闭升降序切换（重复点击不翻转箭头） |
+| `void setIndicatorVisibility(int)` | 单个 Tab 隐藏箭头 |
+| `TextView getTextView()` / `ImageView getIconView()` | 拿到内部 TextView / 箭头 ImageView，用于二次定制（如加左侧图标） |
+
+### 3.3 常用 XML 属性
+
+**FilterSortView**
+
+```xml
+xmlns:miuix="http://schemas.android.com/apk/res-auto"
+
+miuix:filterSortViewBackground      <!-- pill 容器背景 -->
+miuix:filterSortViewStrokeEnabled   <!-- 是否开启描边 -->
+miuix:filterSortViewStrokeWidth
+miuix:filterSortViewStrokeColor
+miuix:filterSortViewMiShadowEnabled <!-- 是否开启弥散阴影 -->
+miuix:filterSortTabViewCoverBg      <!-- 高亮 pill 背景 -->
+miuix:filterSortTabViewFollowTouch  <!-- 跟手滑动 -->
+android:enabled                     <!-- 禁用整体控件 -->
+```
+
+**FilterSortView.TabView**
+
+```xml
+android:text
+miuix:descending                    <!-- 初始排序方向，默认 true -->
+miuix:indicatorVisibility           <!-- visible/gone，默认 visible -->
+miuix:arrowFilterSortTabView        <!-- 自定义箭头 drawable -->
+miuix:filterSortTabViewTextColor
+miuix:filterSortTabViewTabTextAppearance
+miuix:filterSortTabViewTabActivatedTextAppearance
+```
+
+## 四、视觉与材质
+
+FilterSortView 支持三层视觉增强，业务可按视觉稿组合开启。
+
+**① 描边（Stroke）**
+
+```java
+view.setStroke(true);
+// 或指定宽度与颜色
+view.setStroke(true, strokeWidthPx, Color.parseColor("#33000000"));
+```
+
+用于纯背景场景，勾勒容器边界。
+
+**② 弥散阴影（MiShadow）**
+
+```java
+view.setMiShadowEnabled(true);
+```
+
+用于将「平面」分段按钮抬升为「悬浮态」，常与 ActionBar Sticky 场景配合使用。
+
+**③ 高级材质（Material：玻璃 / 模糊混色 / 高光描边）**
+
+```java
+view.setMaterialEnabled(true);
+```
+
+由 `MiuiMaterialUiHelper` 统一决策：
+
+- 玻璃 → 模糊混色 → 无，三级降级
+- 需要设备开启系统「高级材质」总开关且应用在美学白名单
+- 默认开启（API 可用的机型），业务无需手动开
+- 底层无 API 或系统关闭时，自动回退
+
+FilterSortView 内置的玻璃材质 Token：
+
+- `FilterSortView.Filter_Sort_View_Glass_Light`（浅色）
+- `FilterSortView.Filter_Sort_View_Glass_Dark`（深色）
+- `FilterSortView.Filter_Sort_View_Glass_Material`（日夜自适应）
+
+**推荐组合**：
+
+- **列表页排序 / 筛选**：仅开启高级材质（`setMaterialEnabled(true)`，跟随系统材质）
+- **ActionBar Sticky 悬浮分段按钮**：`setMiShadowEnabled(true)` + `setMaterialEnabled(true)`
+- **纯背景中的分段按钮**：开启描边 `setStroke(true)` 勾勒边界
+
+## 五、OS4 通用场景化接入
+
+OS4 通用场景，指的是分段按钮 + 列表，且上滑列表令分段按钮悬浮的场景。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/segmented-button/code/plane.png',
+      alt: '平面态',
+      caption: '平面态',
+    },
+    {
+      src: '/media/os4/components/navigation/segmented-button/code/sticky.png',
+      alt: '悬浮态',
+      caption: '悬浮态',
+    },
+  ]}
+/>
+
+**接入前请业务侧务必向设计师确认：上滑列表令标题栏收起的过程中，分段按钮是否需要跟随标题栏模糊？**
+
+**不模糊的场景，查看 5.1 节接入方式。**
+
+**模糊的场景，查看 5.2 节接入方式。**
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/navigation/segmented-button/code/no-blur.png',
+      alt: '标题收起，分段按钮不模糊',
+      caption: '标题收起，分段按钮不模糊',
+    },
+    {
+      src: '/media/os4/components/navigation/segmented-button/code/with-blur.png',
+      alt: '标题收起，分段按钮跟随模糊',
+      caption: '标题收起，分段按钮跟随模糊',
+    },
+  ]}
+/>
+
+### 5.1 基于 ActionBar StickyView 实现分段按钮吸顶（分段按钮不模糊）
+
+将分段按钮作为 ActionBar 的 Sticky View，上滑折叠后吸顶不消失。
+
+对应 MIUIX Demo：`ActionBarStickySegmentTabTypeADemo`
+
+业务接入步骤：
+
+1. 为了保证页面边距正确，请通过 `setExtraHorizontalPaddingEnable(true)` 或主题设置的方式，开启响应式边距。
+2. 为了保证组件边距正确，请通过 `actionBar.setStickyView` 设置 ActionBar 的 stickyView，**并将 stickyView 设置为 `FilterSortViewContainer` 包裹 `FilterSortView` 的结构**，使用 XML 或动态 `addView` 方式都可以，这两个组件都是 MIUIX 组件，其中 `FilterSortViewContainer` 已内置默认属性配置，多数情况下业务无需额外设置属性。
+3. 在 `onExtraPaddingChanged` 回调中适配响应式边距，适配方式参考下方示例代码。
+
+```java
+private View mStickyView;
+private FilterSortView mFilterSortView;
+
+@Override
+protected void onCreate(@Nullable Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    // 开启页面响应式边距
+    setExtraHorizontalPaddingEnable(true);
+    // 设置 ActionBar 的 stickyView
+    ActionBar actionBar = getAppCompatActionBar();
+    if (actionBar != null) {
+        mStickyView = onCreateActionBarStickyView();
+        actionBar.setStickyView(mStickyView);
+    }
+    // 其他设置 ...
+}
+
+@Override
+public void onExtraPaddingChanged(int extraHorizontalPadding) {
+    super.onExtraPaddingChanged(extraHorizontalPadding);
+    if (mStickyView != null) {
+        // 实际水平边距取决于页面额外边距 extraHorizontalPadding 是否为 0，
+        // 如果 extraHorizontalPadding 不为 0，实际边距 = extraHorizontalPadding，
+        // 如果 extraHorizontalPadding 为 0，实际边距 = 初始边距 mHorizontalPadding。
+        // 初始边距 mHorizontalPadding = 12dp。
+        int realHorizontalPadding = extraHorizontalPadding > 0 ? extraHorizontalPadding : mHorizontalPadding;
+        mStickyView.setPadding(realHorizontalPadding, mStickyView.getPaddingTop(),
+                realHorizontalPadding, mStickyView.getPaddingBottom());
+    }
+}
+
+@Override
+protected View onCreateActionBarStickyView() {
+    mFilterSortView = new FilterSortView(this);
+    // FilterSortViewContainer 已内置默认属性配置，大多数情况下业务侧无需额外设置属性
+    FilterSortViewContainer filterSortViewContainer = new FilterSortViewContainer(this);
+    // FilterSortViewContainer 包裹 FilterSortView
+    filterSortViewContainer.addView(mFilterSortView);
+    // 其他设置 ...
+    return filterSortViewContainer;
+}
+```
+
+### 5.2 基于 ActionBar.addFragmentTab 实现分段按钮吸顶（分段按钮模糊）
+
+对应 MIUIX Demo：`FilterSortViewSegmentTabsDemo`
+
+```java
+@Override
+public void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    ActionBar bar = getAppCompatActionBar();
+    if (bar != null) {
+        bar.setFragmentViewPagerMode(this);
+        bar.setViewPagerDraggable(true);
+        bar.addFragmentTab("0", bar.newTab().setText("Red"), FloatingButtonFragment.class, null, false, true);
+        bar.addFragmentTab("1", bar.newTab().setText("Green"), SimpleFragment.class, null, false, true);
+        bar.addFragmentTab("2", bar.newTab().setText("Blue"), SimpleFragment.class, null, false, true);
+    }
+}
+```
+
+```java
+/**
+ * Add a tab and associate fragment for use in fragment view pager mode.
+ *
+ * @param tag           Fragment tag
+ * @param tab           Tab to add
+ * @param fragment      Fragment Class to create Fragment instance
+ * @param args          Fragment construction arguments
+ * @param hasActionMenu true when the Fragment has action menu false otherwise
+ * @param filteredTabShadowEnabled true when a tab shows shadow if filtered
+ */
+public abstract int addFragmentTab(String tag, Tab tab, Class<? extends Fragment> fragment, Bundle args,
+                                   boolean hasActionMenu, boolean filteredTabShadowEnabled);
+```
+
+## 六、Demo 索引
+
+下表列出 miuix-sample 内所有引用 `FilterSortView` 的 Demo，业务方可对照视觉需求快速找到参考实现。
+
+### 6.1 基础用法（Widget/FilterSortView）
+
+| Demo 路径 | 类 | 演示内容 |
+|---|---|---|
+| Widget/FilterSortView/1.无描边 | `widget.FilterSortViewDemo` | XML + 代码添加、隐藏箭头、`setFilteredTab`、`setEnabled` toggle |
+| Widget/FilterSortView/2.开启描边 | `widget.FilterSortViewStrokeDemo` | `setStroke(true)` |
+| Widget/FilterSortView/3.开启阴影 | `widget.FilterSortViewMiShadowDemo` | `setMiShadowEnabled(true)` |
+| Widget/FilterSortView/4.高级材质 | `widget.FilterSortViewTextureDemo` | `setMaterialEnabled(true)` + 图片背景 |
+| Widget/FilterSortView/5.SegmentTabs Shadow | `widget.FilterSortViewSegmentTabsDemo` | ActionBar `SecondarySegmentTabBar`（继承 FilterSortView） |
+| Widget/FilterSortInRecyclerView | `widget.FilterSortRecyclerViewDemo` | RecyclerView Header 用分段按钮 |
+
+### 6.2 材质与悬浮
+
+| Demo 路径 | 类 | 演示内容 |
+|---|---|---|
+| AdvancedTextures/FilterSortView和FilterSortView2 玻璃材质 | `advancedtextures.FilterSortViewGlassDemo` | FilterSortView 玻璃材质展示 |
+| 4.0新UI/ActionBar + StickyView 悬浮场景/分段控制按钮悬浮A型 | `integration.ActionBarStickySegmentTabTypeADemo` | FilterSortView + ActionBar Sticky 悬浮 |
+
+### 6.3 基础 sample 模块（miuixbasewidgetdemo）
+
+| 类 | 演示内容 |
+|---|---|
+| `miuixbasewidget.FilterSortViewDemo` | 与 sample 版类似的 FilterSortView 基础用法 |
+
+## 七、注意事项与常见问题
+
+**问题 1：点击 Tab 无响应 / 无动画**
+
+- 原因：未给每个 Tab `setOnClickListener`。
+- 解决：即便不需要业务响应，也**必须**空实现 `setOnClickListener(v -> {})`——控件内部通过点击回调驱动选中切换、pill 动画与 haptic。
+
+**问题 2：开启阴影后阴影被裁剪**
+
+- 原因：父容器开了 `clipChildren` / `clipToPadding`。
+- 解决：控件内部已在开启阴影 / 材质时向上取消裁剪至 `action_bar_overlay_layout`，但业务额外嵌套的 ScrollView / LinearLayout 仍需自行加 `android:clipChildren="false"`。
+
+**问题 3：设置了 `setMaterialEnabled(true)` 但没有玻璃效果**
+
+- 原因：设备系统「高级材质」总开关未开，或应用不在美学白名单。
+- 说明：控件会自动降级为模糊混色 / 平面态，属于**预期行为**。业务不要基于「必定有玻璃」做视觉假设，需与 UI 对齐降级形态。
+
+**问题 4：切换主题 / 小窗 / 全屏后材质失效**
+
+- 说明：控件在 `onAttachedToWindow` / `onWindowFocusChanged` / `onWindowVisibilityChanged` / `onConfigurationChanged` 中已自动 refresh 高级材质，业务无需额外处理。
+
+**问题 5：跟手滑动如何关闭**
+
+- FilterSortView 默认 `followTouch=true`（按住 pill 可拖动切换）。若业务不希望支持，可 `setFollowTouch(false)` 或 XML `miuix:filterSortTabViewFollowTouch="false"`。
+
+**问题 6：需要禁用升 / 降序切换（重复点击不翻转箭头）**
+
+- `tab.setDescendingEnabled(false)`；或全局隐藏箭头 `view.setTabIncatorVisibility(FilterSortView.GONE)`。
+
+## 八、参考源码
+
+- 主类：`library/miuixbasewidget/src/main/java/miuix/miuixbasewidget/widget/FilterSortView.java`
+- ActionBar 集成：`library/appcompat/src/main/java/miuix/appcompat/internal/app/widget/SecondarySegmentTabBar.java`（继承自 FilterSortView）
+- 属性定义：`library/miuixbasewidget/src/main/res/values/attrs.xml`（`FilterSortView` / `FilterSortTabView`）

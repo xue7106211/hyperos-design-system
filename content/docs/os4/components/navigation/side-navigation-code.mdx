@@ -1,0 +1,594 @@
+---
+title: 侧边导航栏 · 代码
+description: Navigator 分栏框架工程接入说明——LC / NC 模式与 OS4 导航接口
+status: stable
+platforms: [android]
+---
+
+## 整合 Demo
+
+项目：[miuix](https://gerrit.pt.mioffice.cn/admin/repos/miui/sdk/libraries/miuix,general)
+
+分支：`OS4dev`
+
+整合 Demo 入口：
+
+- `com.miui.androidx.samples.navigator.full.notes.FullNavigatorForNotesDemo`（NLC）
+- `com.miui.androidx.samples.navigator.mode.lc.LcNavigatorDemo`（LC）
+- `com.miui.androidx.samples.navigator.mode.nc.NcNavigatorDemo`（NC）
+
+## 基本功能的接入方式
+
+**OS3 基础功能文档**：[分栏交互框架 - MIUIX Navigator](https://mi.feishu.cn/wiki/JKaGw0gisiYDh1kf2VYczstpnYb)
+
+**AI 生成文档**：[Miuix Navigator 组件使用指南](https://mi.feishu.cn/wiki/ViOMwpUS4i74U2kvkqUcuJWSn0d)
+
+## OS4 新增能力
+
+### Navigator L 栏宽度占比配置
+
+[Navigator L 栏宽度占比配置（navigatorContentWidthRatio）](https://mi.feishu.cn/wiki/Q1b9wo6NAiXKAJkTZtKc9gW5nje)
+
+### 短信 / 联系人等 LC 模式按比例配置
+
+[Navigator LC 模式 L 栏悬浮与比例配置使用文档](https://mi.feishu.cn/wiki/ZvR7wjVkoiA4JwkOaEzcBff2nUb)
+
+### L 内容栏多级路由
+
+细节可以参考 Demo：`com.miui.androidx.samples.navigator.mode.nc.NcNavigatorDemo`
+
+### 纯 C 模式
+
+纯 C 模式业务直接使用底部 / 顶部导航组件。@伏林
+
+### LC 模式
+
+![LC 模式](/media/os4/components/navigation/side-navigation/code/lc-mode.png)
+
+需要在 L 内容栏内做多级覆盖页面样式显示。
+
+详细代码到项目中看 Demo：`LcNavigatorDemo`
+
+Demo Activity 配置：
+
+```java
+public class LcNavigatorDemo extends BaseNavigatorActivity {
+
+    @Override
+    public Bundle getNavigatorInitArgs() {
+        Bundle initArgs = new Bundle();
+        // 业务侧配置了初始 NavigatorStrategy
+        NavigatorStrategy strategy = new NavigatorStrategy();
+        //strategy.setCompactMode(Navigator.Mode.NC); // 用手机测试侧边栏时可以解开注释
+        strategy.setRegularMode(Navigator.Mode.LC, Navigator.Mode.C);
+        strategy.setLargeMode(Navigator.Mode.LC);
+        initArgs.putParcelable(Navigator.KEY_MIUIX_NAVIGATOR_STRATEGY,
+                strategy);
+        return initArgs;
+    }
+
+    @Override
+    public Class<? extends Fragment> getDefaultContentFragment() {
+        return LcContentRootFragment.class;
+    }
+
+    @Override
+    public int getNavigationOptionMenu() {
+        return 0;
+    }
+
+    @Override
+    public int getBottomTabMenu() {
+        return 0;
+    }
+
+    @Override
+    public NavigatorInfoProvider getBottomTabMenuNavInfoProvider() {
+        return null;
+    }
+
+    @Override
+    public void onCreatePrimaryNavigation(Navigator navigator, Bundle savedInstance) {
+        final UpdateFragmentNavInfo page3NavInfo = new UpdateFragmentNavInfo(1002,
+                getDefaultContentFragment(), null);
+
+        if (savedInstance == null) {
+            navigator.navigate(page3NavInfo);
+        }
+    }
+
+    @Override
+    public void onCreateOtherNavigation(Navigator navigator, Bundle savedInstance) {
+
+    }
+}
+```
+
+Demo 一级 Fragment 配置，必须：
+
+```java
+public class LcContentRootFragment extends Fragment {
+    private View mRootView;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setThemeRes(R.style.NavigatorContentChildTheme);
+    }
+
+    @Override
+    public View onInflateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        mRootView = inflater.inflate(R.layout.navi_nc_demo_content_page1_host, container, false);
+        return mRootView;
+    }
+
+    @Override
+    public void onViewInflated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewInflated(view, savedInstanceState);
+        getChildFragmentManager().beginTransaction()
+                .replace(view.getId(), new LcContentPageFragment())
+                .commitAllowingStateLoss();
+    }
+
+    @Override
+    public void onAttach(@NonNull Context context) {
+        super.onAttach(context);
+    }
+
+    @Override
+    public void onDetach() {
+        super.onDetach();
+    }
+
+    @Override
+    public void onContentInsetChanged(Rect contentInset) {
+        super.onContentInsetChanged(contentInset);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+    }
+
+    @Override
+    public void onVisibilityChanged(boolean visible) {
+        super.onVisibilityChanged(visible);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+    }
+}
+```
+
+Demo 业务内容处理：
+
+```java
+public class LcContentPageFragment extends Fragment implements NavigatorFragmentListener {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setThemeRes(getThemeRes());
+    }
+
+    @Override
+    public void onNavigatorModeChanged(Navigator.Mode oldMode, Navigator.Mode newMode) {
+        // 刷新新建/搜索按钮
+        refreshAdd(newMode);
+        // 配置 L 栏目悬浮
+        setFloatingPanelMode(newMode == Navigator.Mode.LC);
+        // 隐藏 L 栏的分割线
+        hideLine();
+        if (getView() != null) {
+            // 折叠机翻折时，onNavigatorModeChanged 会在 onViewInflated 前调用
+            invalidateOptionsMenu();
+        }
+    }
+
+    private void hideLine() {
+        Navigator navigator = Navigator.get(this);
+        if (navigator != null) {
+            if (navigator.getNavigationMode() != Navigator.Mode.LC) {
+                return;
+            }
+            if (getView() != null) {
+                getView().postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        navigator.hideContentDivider(true);
+                    }
+                }, 300);
+            }
+        }
+    }
+
+    private void refreshAdd(Navigator.Mode newMode) {
+        if (newMode == Navigator.Mode.LC) {
+            endMenu1.setVisible(true);
+            mFloatingActionButton.setVisibility(View.GONE);
+        } else {
+            endMenu1.setVisible(false);
+            mFloatingActionButton.setVisibility(View.VISIBLE);
+        }
+    }
+
+    protected int getThemeRes() {
+        return R.style.LCNavigatorContentTheme;
+    }
+
+    @Override
+    public View onInflateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        return mRootView;
+    }
+
+    @Override
+    public void onViewInflated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewInflated(view, savedInstanceState);
+        Navigator navigator = Navigator.get(this);
+        if (navigator != null && navigator.getNavigationMode() == Navigator.Mode.LC) {
+            setFloatingPanelMode(true);
+        }
+        hideLine();
+        ActionBar actionBar = getActionBar();
+        if (actionBar != null) {
+            // 模仿相册自定义 view 替换原有的 up 按钮
+//            actionBar.setDisplayOptions(androidx.appcompat.app.ActionBar.DISPLAY_SHOW_CUSTOM, androidx.appcompat.app.ActionBar.DISPLAY_SHOW_CUSTOM);
+//            ViewGroup customView = (ViewGroup) View.inflate(getContext(), R.layout.demo_gallery_detail_custom_title, null);
+//            customView.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+//            actionBar.setCustomView(customView);
+//            actionBar.setDisplayShowCustomEnabled(true);
+//            actionBar.setDisplayHomeAsUpEnabled(false);
+//            actionBar.setDisplayShowTitleEnabled(false);
+//            actionBar.getCustomView().setOnTouchListener(new View.OnTouchListener() {
+//                @Override
+//                public boolean onTouch(View v, MotionEvent event) {
+//                    Activity activity = getActivity();
+//                    if (activity != null) {
+//                        activity.finish();
+//                    }
+//                    return true;
+//                }
+//            });
+        }
+    }
+
+    MenuItem endMenu1;
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.nlc_immersion_simple, menu);
+        endMenu1 = menu.findItem(R.id.action_invisible_immersion);
+        Navigator navigator = Navigator.get(this);
+        if (navigator != null) {
+            refreshAdd(navigator.getNavigationMode());
+        }
+        return super.onCreateOptionsMenu(menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        switch (item.getItemId()) {
+            case R.id.action_invisible_immersion:
+                Toast.makeText(getActivity(), item.getTitle(), Toast.LENGTH_SHORT).show();
+                return true;
+            case R.id.action_enable_immersion:
+                Toast.makeText(getActivity(), item.getTitle(), Toast.LENGTH_SHORT).show();
+                return true;
+            default:
+                Toast.makeText(getActivity(), item.getTitle(), Toast.LENGTH_SHORT).show();
+                return super.onOptionsItemSelected(item);
+        }
+    }
+}
+```
+
+### NLC 模式 / NC 模式
+
+![NLC / NC 模式](/media/os4/components/navigation/side-navigation/code/nc-mode.png)
+
+需要在 L 内容栏内做多级覆盖页面样式显示。
+
+详细代码到项目中看 Demo：`NcNavigatorDemo`，结合 `FullNavigatorForNotesDemo`。
+
+Demo Activity 配置：
+
+```java
+public class NcNavigatorDemo extends BaseNavigatorActivity {
+
+    private int mIdCreator = 100;
+    private List<MenuCategoryAdapter.Item> mList1 = new ArrayList<>();
+    private List<ListCategoryAdapter.Item> mList2 = new ArrayList<>();
+    private List<MenuCategoryAdapter.Item> mList3 = new ArrayList<>();
+
+    @Override
+    public Bundle getNavigatorInitArgs() {
+        Bundle initArgs = new Bundle();
+        // 业务侧配置了初始 NavigatorStrategy
+        NavigatorStrategy strategy = new NavigatorStrategy();
+        //strategy.setCompactMode(Navigator.Mode.NC); // 用手机测试侧边栏时可以解开注释
+        strategy.setRegularMode(Navigator.Mode.NC, Navigator.Mode.C);
+        strategy.setLargeMode(Navigator.Mode.NC);
+        initArgs.putParcelable(Navigator.KEY_MIUIX_NAVIGATOR_STRATEGY,
+                strategy);
+        return initArgs;
+    }
+
+    @Override
+    public Class<? extends Fragment> getDefaultContentFragment() {
+        return NcContentFragmentMode.class;
+    }
+
+    @Override
+    public int getNavigationOptionMenu() {
+        return R.menu.navigation_immersion;
+    }
+
+    @Override
+    public int getBottomTabMenu() {
+        return R.menu.navi_nc_demo_bottom_nav_menu;
+    }
+
+    @Override
+    public NavigatorInfoProvider getBottomTabMenuNavInfoProvider() {
+        return new NavigatorInfoProvider() {
+            @Override
+            public NavigatorInfo onCreateNavigatorInfo(int navigatorId) {
+                Bundle args = new Bundle();
+                switch (navigatorId) {
+                    case 1000:
+                        args.putInt(NcContentFragment.ARG_PAGE, navigatorId - 1000);
+                        break;
+                    case 1001:
+                    case 1002:
+                    case 1003:
+                        args.putInt(NcContentFragment.ARG_PAGE, navigatorId - 1000);
+                        break;
+                    default:
+                        return null;
+                }
+                return new UpdateFragmentNavInfo(navigatorId, getDefaultContentFragment(), args);
+            }
+        };
+    }
+
+    @Override
+    public void onCreatePrimaryNavigation(Navigator navigator, Bundle savedInstance) {
+        // 配置侧边栏 1 级菜单
+        Bundle page1Args = new Bundle();
+        page1Args.putInt(NcContentFragment.ARG_PAGE, 0);
+        final UpdateFragmentNavInfo page1NavInfo = new UpdateFragmentNavInfo(1000,
+                getDefaultContentFragment(), page1Args);
+        newLabel("首页1", R.drawable.icon_bottom_bar_photos, page1NavInfo);
+
+        Bundle page2Args = new Bundle();
+        page2Args.putInt(NcContentFragment.ARG_PAGE, 1);
+        page2Args.putLong("data_id", 1);
+        final UpdateFragmentNavInfo page2NavInfo = new UpdateFragmentNavInfo(1001,
+                getDefaultContentFragment(), page2Args);
+        newLabel("首页2", page2NavInfo);
+
+        Bundle page3Args = new Bundle();
+        page3Args.putInt(NcContentFragment.ARG_PAGE, 2);
+        final UpdateFragmentNavInfo page3NavInfo = new UpdateFragmentNavInfo(1002,
+                getDefaultContentFragment(), page3Args);
+        newLabel("首页3", page3NavInfo);
+
+        newLabel("功能4(空)", new EmptyNavigatorInfo(mIdCreator++));
+        if (savedInstance == null) {
+            navigator.navigate(page1NavInfo);
+        }
+    }
+
+    @Override
+    public void onCreateOtherNavigation(Navigator navigator, Bundle savedInstance) {
+        int id = mIdCreator++;
+        // 配二级菜单第一分类
+        Navigator.Category category1 = navigator.newCategory(id);
+        category1.setTitle("我常用的(开关型多选)");
+                .setNavigatorInfo(new EmptyNavigatorInfo(id));
+        for (int i = 0; i < mList3.size(); i += 2) {
+            mList3.get(i).setVisible(false);
+        }
+        MenuCategoryAdapter adapter3 = new MenuCategoryAdapter(mList3);
+        category3.setAdapter(adapter3);
+        adapter3.setShowIconOnEdit(true);
+        navigator.addCategory(category3);
+    }
+}
+```
+
+## 导航框架接口变更
+
+### 1. 搜索 / 新建功能
+
+搜索 / 新建功能实现方案：文管、短信。
+
+详细可参考 Demo：
+
+- `com.miui.androidx.samples.navigator.mode.lc.LcNavigatorDemo`（LC）
+- `com.miui.androidx.samples.navigator.mode.nc.NcNavigatorDemo`（NC）
+
+### 2. NC 模式顶部导航
+
+![NC 模式顶部导航](/media/os4/components/navigation/side-navigation/code/top-nav.png)
+
+NC 模式新增顶部导航接口。@汶龙
+
+需要业务传递页面的 ActionBar 对象给框架，框架配置对应的导航 View 给 ActionBar。
+
+```java
+@Override
+public void onViewInflated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+    super.onViewInflated(view, savedInstanceState);
+    Navigator navigator = Navigator.get(this);
+    ActionBar actionBar = getActionBar();
+
+    if (navigator != null && actionBar != null) {
+        navigator.setActionBar(actionBar);
+    }
+}
+```
+
+### 3. 底部导航扩展按钮
+
+![底部导航扩展按钮](/media/os4/components/navigation/side-navigation/code/bottom-extra.png)
+
+扩展底部导航的额外按钮能力。
+
+配置方式：
+
+1. 通过实现 `getBottomTabCustomView()` 方法来配置。
+
+**实现该方法**：返回自定义 View，则底部导航会显示扩展按钮。
+
+**不实现该方法**：默认返回 null，不显示扩展按钮。
+
+```java
+@Override
+public View getBottomTabCustomView() {
+    FloatingActionButton fab = new FloatingActionButton(this);
+    fab.setImageResource(R.drawable.miuix_appcompat_action_button_main_new);
+    fab.setBackgroundColor(getResources().getColor(R.color.miuix_color_yellow_light_primary_default));
+    fab.setFabShadowColor(Color.parseColor("#fff0d2"));
+    fab.setOnClickListener(v -> {
+        Toast.makeText(this, "我被点击了", Toast.LENGTH_SHORT).show();
+    });
+    return fab;
+}
+```
+
+2. Flip 背屏最多显示两个 item。新增字段 `miuixFlipCoverVisible`，配置该字段的 item 将在 Flip 外屏展示，其他字段参数能力不变。
+
+```xml
+<item
+    android:id="@+id/action_page_1"
+    android:enabled="true"
+    android:icon="@drawable/ic_battery_example"
+    android:title="@string/page1"
+    app:miuixFlipCoverVisible="true"
+    app:miuixNavigationId="1000"/>
+```
+
+### 4. 展示 / 隐藏底部导航
+
+```java
+Navigator navigator = Navigator.get(this);
+if (navigator != null) {
+    navigator.hideBottomNavigation(true); // 带动画隐藏
+    navigator.showBottomNavigation(false); // 无动画展示
+}
+```
+
+### 5. 选择顶部导航标签
+
+**选择顶部导航标签接口参数由 position 改为 navigationId。**
+
+变更说明：原 `selectTopNavigationLabel(int position)` 使用列表下标 position 定位标签，容易与 menu 中配置的 `miuixNavigationId` 混淆，且标签动态增删时 position 不稳定。现已标记 `@Deprecated`，请改用按 navigationId 选中的新接口。
+
+接口说明：`selectTopNavigationLabelById(int navigationId)` 中的 `navigationId` 即在 menu 资源里通过 `app:miuixNavigationId` 为每个 item 配置的唯一 id，与底部导航、侧边栏使用的 id 体系一致。业务用同一套 id 即可控制三处选中态，无需关心标签的实际排列顺序。
+
+```java
+Navigator navigator = Navigator.get(this);
+if (navigator != null) {
+    // 旧接口（已废弃，不推荐）：navigator.selectTopNavigationLabel(position);
+    navigator.selectTopNavigationLabelById(navigationId); // 按 navigationId 选中对应标签
+}
+```
+
+### 6. 判断顶部导航是否启用
+
+业务常需区分「顶导能不能出现」和「顶导现在是不是看得见」两种状态，因此提供两个接口：
+
+- `isTopNavigationEnable()`：判断当前模式 / 状态下框架是否允许出现顶部导航（例如是否处于 NC 模式）。用于业务提前决策是否走顶导相关逻辑。
+- `isTopNavigationVisible()`：判断顶部导航当前是否真正可见（即使允许出现，也可能因侧边栏打开、业务主动隐藏等原因暂时不可见）。
+
+```java
+Navigator navigator = Navigator.get(this);
+if (navigator != null && navigator.isTopNavigationEnable()) {
+    // 当前模式允许顶部导航出现，业务可以走顶导相关逻辑
+    if (!navigator.isTopNavigationVisible()) {
+        // 顶导允许出现但当前不可见（如侧边栏打开 / 被业务隐藏），按需处理
+    }
+}
+```
+
+### 7. 显示 / 隐藏顶部导航（NC 模式）
+
+适用场景：NC 模式下顶部导航默认由框架管理，在 NC 模式且侧边栏关闭时自动展示。当业务页面需要临时让出顶部空间（如进入全屏内容、沉浸式阅读、自定义标题栏等场景）时，可主动隐藏顶部导航。
+
+接口说明：
+
+- `hideTopNavigation()`：隐藏顶部导航。
+- `showTopNavigation()`：显示顶部导航。
+
+注意：顶部导航与页面 `ActionBar` 绑定，作用域是当前页面 ActionBar 内。若业务希望跨页面持续隐藏，需要在每个新页面 `setActionBar` 关联完成后再次调用 `hideTopNavigation()`。
+
+```java
+Navigator navigator = Navigator.get(this);
+if (navigator != null) {
+    navigator.hideTopNavigation(); // 隐藏顶部导航，意图会被框架记住
+    navigator.showTopNavigation(); // 在框架允许的状态下恢复显示，并清除隐藏意图
+}
+```
+
+### 8. 动态设置底部导航 item 类型
+
+适用场景：业务需要在运行时根据屏幕方向、窗口尺寸等动态改变底部导航项的展示样式（如横屏时图标文字横排、窄屏时仅显示图标）。调用后框架会按新类型重建底部导航。
+
+接口说明：`setBottomTabItemType(int itemType)`，`itemType` 取 `miuix.navigation.NavigationItem` 中的类型常量：
+
+| 常量 | 值 | 说明 |
+|---|---|---|
+| `TYPE_DEFAULT` | 0 | 默认样式（图标在上、文字在下竖向布局） |
+| `TYPE_ICON_ONLY` | 1 | 仅显示图标 |
+| `TYPE_HORIZONTAL` | 2 | 图标与文字横向排列 |
+| `TYPE_TEXT_ONLY` | 3 | 仅显示文字 |
+
+```java
+Navigator navigator = Navigator.get(this);
+if (navigator != null) {
+    // 例如横屏时切换为图标文字横排
+    navigator.setBottomTabItemType(NavigationItem.TYPE_HORIZONTAL);
+}
+```
+
+### 9. 顶部导航重复点击回退控制
+
+适用场景：顶部导航默认在重复点击当前已选中标签时，将内容区退回到该标签根页面（首页）。部分业务场景（如已进入深层页、希望停留在当前页）不需要该回退，需要按当前标签 / 页面动态控制。
+
+接口说明：
+
+- `setTopLabelReselectListener(TopNavigation.OnLabelReselectedListener listener)`：设置「重复点击当前已选中标签」的监听器。回调 `onLabelReselected(Navigator.Label label, NavigatorInfo navigatorInfo)` 的返回值决定是否回退，语义遵循 Android 惯例：返回 `true` 表示已消费、不回退（也可在回调里自行处理，如列表滚动到顶部）；返回 `false` 走默认行为，回退到该标签根页面。传入 `null` 恢复默认回退。
+- `getCurrentContentFragment()`：返回内容区当前栈顶显示的 Fragment（可能为 null），便于在回调中判断当前页面后再决定是否回退。
+
+```java
+Navigator navigator = Navigator.get(this);
+if (navigator != null) {
+    // 方式一：按标签 id 控制（首页 1 的 id 为 1000，重复点击不回退；其余回退到根页面）
+    navigator.setTopLabelReselectListener((label, info) -> {
+        int id = info != null ? info.getNavigationId() : NavigatorInfo.NO_ID;
+        return id == 1000; // return true 不回退；return false 回退
+    });
+}
+
+// 方式二：按当前页面类型控制（各标签对应独立 Fragment 时）
+navigator.setTopLabelReselectListener((label, info) -> {
+    Fragment top = navigator.getCurrentContentFragment();
+    return top instanceof DetailFragment; // 详情页不回退，其余走默认回退
+});
+```
+
+### 10. 详细 Demo
+
+详细可以咨询 @汶龙。
+
+参考：[分栏交互框架 - MIUIX Navigator](https://mi.feishu.cn/wiki/JKaGw0gisiYDh1kf2VYczstpnYb)
+
+Demo：`com.miui.androidx.samples.navigator.mode.nc.NcNavigatorDemo`
