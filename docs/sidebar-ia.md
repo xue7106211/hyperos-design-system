@@ -8,7 +8,7 @@
 > - **一级目录的模块总览**：通用设计标准保留侧栏中的 `index`。控件与组件不再单列总览。人机交互标准、设计模式、系统特性与能力标准、多端设备标准仍在 `meta.json` 与正文中，OS4 侧栏渲染时跳过（见 `src/lib/hidden-sidebar-sections.ts`）
 > - 侧栏已按本列表落地；后续改动请同步 `content/docs/os4/**/meta.json`
 > - Landing「设计资源」入口 `/resources` **不属于** docs 侧栏；见 [information-architecture.md](./information-architecture.md)
-> - Code 侧正文（`containers/drawer-code.mdx`、`navigation/top-app-bar-code.mdx`）**故意不进侧栏 / `meta.json`**（同目录 `{页面}-code.mdx` 约定；机制见 [technical-design.md §5.4](./technical-design.md)），本对照表中不体现
+> - Code 侧正文（`containers/drawer-code.mdx`、`navigation/top-app-bar-code.mdx`、`actions/button-code.mdx`）**故意不进侧栏 / `meta.json`**（同目录 `{页面}-code.mdx` 约定；机制见 [technical-design.md §5.4](./technical-design.md)），本对照表中不体现
 
 ---
 

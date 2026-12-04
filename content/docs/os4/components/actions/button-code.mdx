@@ -1,0 +1,338 @@
+---
+title: 按钮 · 代码
+description: Button 工程接入说明——主题样式、主次按钮与自定义背景
+status: stable
+platforms: [android]
+maintainer: 胡佳奇
+maintainerOpenId: ou_5ae3ed4c0dd03925715597a23ea0088f
+---
+
+## 简介
+
+代表一个按钮部件，供用户执行一个按下、点击按钮的操作动作。
+
+## 样式概览
+
+按钮的样式运行在不同的 ROM 上会有区别。应用运行在 HyperOS 1.0 及以后，和运行在旧版 MIUI 上的样子不一样。
+
+### 主题中对应样式
+
+```xml
+<style name="Theme">
+    ...
+    <!--普通按钮样式-->
+    <item name="android:buttonBarButtonStyle">@style/Widget.Button</item>
+    <!--正反馈按钮样式-->
+    <item name="android:buttonBarPositiveButtonStyle">@style/Widget.Button.Primary</item>
+    <!--负反馈按钮样式-->
+    <item name="android:buttonBarNegativeButtonStyle">@style/Widget.Button</item>
+    <!--中性按钮样式-->
+    <item name="android:buttonBarNeutralButtonStyle">@style/Widget.Button</item>
+    ...
+</style>
+```
+
+### Widget.Button（默认灰底按钮）
+
+HyperOS 1.0 及以后：
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-default-hyperos-light.png',
+      alt: '默认灰底按钮，HyperOS 浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-default-hyperos-dark.png',
+      alt: '默认灰底按钮，HyperOS 深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-default-light.png',
+      alt: '默认灰底按钮，浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-default-dark.png',
+      alt: '默认灰底按钮，深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+### Widget.Button.Primary（蓝底按钮）
+
+HyperOS 1.0 及以后：
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-primary-hyperos-light.png',
+      alt: '蓝底主按钮，HyperOS 浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-primary-hyperos-dark.png',
+      alt: '蓝底主按钮，HyperOS 深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-primary-light.png',
+      alt: '蓝底主按钮，浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-primary-dark.png',
+      alt: '蓝底主按钮，深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+### Widget.Button.Danger（灰底红字按钮）
+
+HyperOS 1.0 及以后：
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-danger-hyperos-light.png',
+      alt: '灰底红字按钮，HyperOS 浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-danger-hyperos-dark.png',
+      alt: '灰底红字按钮，HyperOS 深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-danger-light.png',
+      alt: '灰底红字按钮，浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-danger-dark.png',
+      alt: '灰底红字按钮，深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+### Widget.Button.Negative（灰底橙字按钮，废弃）
+
+MIUI 15：
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-negative-miui15-light.png',
+      alt: '灰底橙字按钮，MIUI 15 浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-negative-miui15-dark.png',
+      alt: '灰底橙字按钮，MIUI 15 深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-negative-light.png',
+      alt: '灰底橙字按钮，浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-negative-dark.png',
+      alt: '灰底橙字按钮，深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+### Widget.Button.Positive（灰底绿字按钮，废弃）
+
+HyperOS 1.0 及以后：
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-positive-hyperos-light.png',
+      alt: '灰底绿字按钮，HyperOS 浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-positive-hyperos-dark.png',
+      alt: '灰底绿字按钮，HyperOS 深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-positive-light.png',
+      alt: '灰底绿字按钮，浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-positive-dark.png',
+      alt: '灰底绿字按钮，深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+### Widget.Button.Warning（蓝底按钮）
+
+HyperOS 1.0 及以后：
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-warning-hyperos-light.png',
+      alt: 'Warning 蓝底按钮，HyperOS 浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-warning-hyperos-dark.png',
+      alt: 'Warning 蓝底按钮，HyperOS 深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/actions/button/code/button-warning-light.png',
+      alt: 'Warning 蓝底按钮，浅色',
+      caption: 'Light',
+    },
+    {
+      src: '/media/os4/components/actions/button/code/button-warning-dark.png',
+      alt: 'Warning 蓝底按钮，深色',
+      caption: 'Dark',
+    },
+  ]}
+/>
+
+## 使用方式
+
+![Widget.Button 样式定义](/media/os4/components/actions/button/code/widget-button-style.png)
+
+![Widget.Button.Primary 样式定义](/media/os4/components/actions/button/code/widget-button-primary-style.png)
+
+图示「这是 MIUIX 样式的普通按钮」的按钮 style：
+
+```xml
+<Button
+    android:layout_height="wrap_content"
+    android:layout_width="wrap_content"
+    android:id="@+id/button1"
+    style="?android:attr/buttonBarButtonStyle"
+    android:text="这是MIUIX样式的普通按钮"/>
+```
+
+图示「这是 MIUIX 样式的主按钮」的按钮 style：
+
+```xml
+<Button
+    android:layout_height="wrap_content"
+    android:layout_width="wrap_content"
+    android:id="@+id/button2"
+    style="?attr/buttonBarPrimaryButtonStyle"
+    android:text="这是MIUIX样式的主按钮"/>
+```
+
+```java
+Button button1 = findViewById(R.id.button1);
+Folme.useAt(button1).touch().handleTouchOf(button1); // 为 button1 设置 Folme 的按压动画效果
+// 监听 button1 的点击事件并做出响应
+button1.setOnClickListener(new View.OnClickListener() {
+    @Override
+    public void onClick(View v) {
+        Toast.makeText(getApplicationContext(), "我被点击了", Toast.LENGTH_SHORT).show();
+    }
+});
+```
+
+用户可以点击或单击执行操作的用户界面元素。要在 Activity 中显示按钮，可以将按钮添加到 Activity 的布局 XML 文件中，并通过 style 定义按钮样式：
+
+```xml
+<Button
+    android:id="@+id/button_id"
+    style="@style/Widget.Button.Primary"
+    android:layout_height="wrap_content"
+    android:layout_width="wrap_content"
+    android:text="@string/self_destruct" />
+```
+
+为保证按钮在系统中设计统一，请业务侧**务必**使用 MIUIX 的按钮样式。MIUIX 为按钮样式做了分层策略：MIUI 15 显示圆角矩形按钮，MIUI 14 及以前显示胶囊按钮。
+
+提供了以下样式可供使用。配置了 MIUIX 样式的按钮将同样获得按压效果，无需再另外配置。
+
+### 定制指定颜色的按钮背景资源
+
+MIUIX 的 button 资源不是简单的配置颜色，还涉及到按压动效，因此不能简单新建带圆角的 shape 资源进行配置，否则会不符合规范。
+
+针对普通按钮（默认为灰色的按钮）。如果需要定制红色（`#FF0000`）：
+
+1. 创建第 1 层 drawable（如 `custom_btn_bg.xml`），该层 drawable 直接配置给 Button 的 background。
+
+```xml
+<?xml version="1.0" encoding="utf-8"?><!--
+/*
+ * Copyright (C) 2018, Xiaomi Inc. All rights reserved.
+ */
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:paddingTop="@dimen/miuix_appcompat_button_content_safe_padding_vertical"
+    android:paddingBottom="@dimen/miuix_appcompat_button_content_safe_padding_vertical"
+    android:paddingLeft="@dimen/miuix_appcompat_button_content_safe_padding"
+    android:paddingRight="@dimen/miuix_appcompat_button_content_safe_padding">
+    <item android:drawable="@drawable/custom_btn_bg_smooth" />
+    <item android:drawable="@drawable/miuix_appcompat_default_btn_fg_light" /><!--如果是深色资源用 _dark-->
+</layer-list>
+```
+
+2. 创建第 2 层 drawable（如 `custom_btn_bg_smooth.xml`），该层配置实际颜色。
+
+```xml
+<?xml version="1.0" encoding="utf-8"?><!--
+/*
+ * Copyright (C) 2018, Xiaomi Inc. All rights reserved.
+ */
+-->
+<miuix.appcompat.app.AdaptRoundButtonDrawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:buttonCapsuleRadius="@dimen/miuix_appcompat_capsule_button_bg_corner_radius"
+    app:buttonRadius="@dimen/miuix_appcompat_button_bg_corner_radius"
+    app:miuix_useSmooth="true">
+    <child>
+        <shape android:shape="rectangle">
+            <solid android:color="#FF0000" />
+            <size android:height="@dimen/miuix_appcompat_button_height" />
+        </shape>
+    </child>
+</miuix.appcompat.app.AdaptRoundButtonDrawable>
+```
