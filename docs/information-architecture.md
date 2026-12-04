@@ -22,7 +22,7 @@
 
 ```text
 /  (Landing；PillNav：概览 / 设计指南 / 设计资源)
-├── /docs                    # → 重定向 /docs/os4
+├── /docs                    # → 重定向 /docs/os4/components/navigation/top-app-bar
 │   ├── os4/                 # HyperOS 4（当前默认）
 │   │   ├── index            # HyperOS 4 Design System
 │   │   ├── general/         # 通用设计标准
@@ -31,7 +31,7 @@
 │   │   ├── best-practices/  # 设计模式
 │   │   ├── system/          # 系统特性与能力标准
 │   │   └── multi-device/     # 多端设备标准
-│   └── os5/                 # HyperOS 5（占位；侧栏可见，/docs/os5 暂重定向 os4）
+│   └── os5/                 # HyperOS 5（占位；侧栏可见，/docs/os5 暂重定向 OS4 标题栏页）
 │       └── （结构同 os4）
 ├── /icons                   # HyperOS 图标库（独立页；PillNav + 套件筛选 / 搜索 / 字形检查）
 └── /resources               # 设计资源中心（独立 hub；右侧 Codex 锚点导航）
@@ -117,8 +117,9 @@ Fumadocs MDX 按文件路径生成 URL。根级 `content/docs/meta.json` 注册 
 
 | 请求路径 | 目标 |
 |----------|------|
-| `/docs` | `/docs/os4/components/navigation/top-app-bar`（临时） |
-| `/docs/os5`、`/docs/os5/*` | `/docs/os4`（临时，待 OS5 发布） |
+| `/docs` | `/docs/os4/components/navigation/top-app-bar`（临时：OS4 内容还少，补齐后改回 `/docs/os4`） |
+| `/docs/os5` | `/docs/os4/components/navigation/top-app-bar`（临时，待 OS5 发布） |
+| `/docs/os5/*` | `/docs/os4/*` 同路径页（临时，待 OS5 发布） |
 | `/docs/foundations/*` 等旧无前缀路径 | 映射到新 `os4` 对应页（永久 301） |
 | `/docs/os4/foundations/*`、`patterns/*` | 映射到 `general` / `system` 等 |
 | `/docs/os4/resources/design-tokens` 等**旧** Resources 子页 | Token / 设计模式入口；**不含**现 `/icons` |
