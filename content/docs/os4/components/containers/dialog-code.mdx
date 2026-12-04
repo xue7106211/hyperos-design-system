@@ -1,0 +1,789 @@
+---
+title: 弹窗 · 代码
+description: AlertDialog 工程接入说明——标准弹窗、选择、警示按钮与自定义内容
+status: beta
+platforms: [android]
+maintainer: 胡佳奇
+maintainerOpenId: ou_5ae3ed4c0dd03925715597a23ea0088f
+---
+
+## 一、简介
+
+MIUIX SDK 提供了多种预定样式的对话框，下面根据具体的场景来介绍相应的代码该如何实现，帮助开发者了解公开接口的作用。
+
+注意，这里提到的 AlertDialog、AlertDialog.Builder 包名和 Android 原生的不一样，分别为：
+
+- miuix.appcompat.app.AlertDialog
+
+- miuix.appcompat.app.AlertDialog.Builder
+
+在开发时一定要认准包名，否则你用的就是原生的 Android Dialog，在默认样式上是不一样的。
+
+遇到设计稿中对话框样式的界面，尽量利用 AlertDialog 的能力实现而不是自己写界面，如果有特殊需求，请先向业务设计师确认是否符合 MIUI 交互规范，如果符合规范，但是 AlertDialog 不具备这个功能，可以和 MIUIX SDK 业务组提出需求。
+
+### 布局结构说明
+
+AlertDialog 本质上是一个预置了常用布局的界面模板容器，下图用于开发者理解实际布局情况。
+
+![AlertDialog 布局结构](/media/os4/components/containers/dialog/code/structure.png)
+
+更多详细的说明可阅读相关 MIUI 交互设计文档：[MIUI 弹窗设计规范0803 修改 05 08](https://xiaomi.f.mioffice.cn/docs/dock4h4KgKMVUGTohBDINGqlrTh#)
+
+## 二、常见场景
+
+### 2.1 标准弹窗
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/containers/dialog/code/standard-single-line.jpeg',
+      alt: '单行信息居中',
+      caption: '单行信息居中',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/standard-multi-line.jpeg',
+      alt: '多行信息左对齐',
+      caption: '多行信息左对齐',
+    },
+  ]}
+/>
+
+#### 适用场景
+
+普通提示信息类的对话框
+
+Demo 位置
+
+Dialog → AlertDialog →标准弹窗
+
+效果
+
+标准弹窗仅包含标题、信息
+
+#### 示例代码
+
+```java
+// 通常情况下使用 AlertDialog.Builder 进行创建
+AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+String title = "取消编辑";
+String message = "要舍弃您所做的更改吗？";
+// 设置标题，可以是资源 id（int），也可以是 String
+builder.setTitle(title);
+// 设置信息，可以是资源 id（int），也可以是 String
+builder.setMessage(message);
+// 推荐设置，设为 true 时，显示时会震动（部分机型）
+builder.setHapticFeedbackEnabled(true);
+// 设置取消按钮的显示文字和点击事件
+builder.setNegativeButton("取消", (dialog, which) -> Utils.toast(builder.getContext(), str));
+// 设置确认按钮的显示文字和点击事件
+builder.setPositiveButton("确认", (dialog, which) -> Utils.toast(builder.getContext(), str));
+// 从builder创建 AlertDialog 实例
+AlertDialog alertDialog = builder.create();
+// 显示 AlertDialog
+alertDialog.show();
+```
+
+#### 注意点
+
+- 标题属于标题区域
+
+- 信息 (Message) 属于内容区域
+
+- 在设置按钮的点击事件中不需要主动调用 Dialog 的 dismiss，因为默认情况下，点击按钮后会自动dismiss
+
+- 不调用 setTitle 则不会显示标题
+
+- 不调用 setMessage 则不会显示信息
+
+- 不调用 setNegativeButton 和 setPositiveButton 则不会显示按钮
+
+- Message 显示为 1 行时为居中对齐，大于等于 2 行时，会自动变为左对齐（ Rtl 下右对齐）
+
+- 如果切换系统语言，对话框不会自动切换对应语言的文字，请开发者自己处理
+
+- 弹窗存在一个背景压黑，在业务侧使用透明 Activity 拉起显示弹窗的这种场景，需要注意若透明 Activity 在遇到钻孔时要设置 short edge 适配钻孔，否则会出现类似如下情况，适配方式如下两种选其一即可
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/containers/dialog/code/cutout-1.jpeg',
+      alt: '钻孔适配问题',
+      caption: '钻孔适配问题',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/cutout-2.png',
+      alt: '钻孔适配示意',
+      caption: '钻孔适配示意',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/cutout-3.png',
+      alt: '透明 Activity 拉起弹窗',
+      caption: '透明 Activity 拉起弹窗',
+    },
+  ]}
+/>
+
+### 2.2 带Checkbox的弹窗
+
+![带 Checkbox 的弹窗](/media/os4/components/containers/dialog/code/checkbox.jpeg)
+
+#### 适用场景
+
+用户不希望下次弹出这个对话框时，勾选 CheckBox
+
+Demo 位置
+
+Dialog → AlertDialog →标准弹窗，并且勾选「显示 CheckBox」
+
+效果
+
+弹窗中会增加一个 CheckBox（勾选控件）
+
+#### 示例代码
+
+```java
+// ...
+// 省略和2.1相同的代码
+// 设置显示 checkBox ，2 个参数
+// 第一个为默认勾选状态，false 为不勾选，true 为勾选
+// 第二个为 CheckBox 的描述信息
+builder.setCheckBox(false, "不再提示");
+// ...
+```
+
+获取 Checkbox 的勾选状态：
+
+```java
+// 通常点击事件回调返回的是 DialogInterface，需要强转为 miuix.appcompat.app.AlertDialog
+DialogInterface dialog;
+((AlertDialog) dialog).isChecked();
+```
+
+#### 注意点
+
+- 不管什么情况，只要调用 setCheckBox，一定会显示 CheckBox
+
+- 不调用 setCheckBox，Dialog 中不会存在 CheckBox 这个控件
+
+- 不调用 setCheckBox 的情况下，千万不要调用 isChecked
+
+### 2.3 带图标的弹窗
+
+![带图标的弹窗](/media/os4/components/containers/dialog/code/with-icon.jpeg)
+
+#### 适用场景
+
+权限申请时，需要向用户明确显示来自哪个应用
+
+Demo位置
+
+Dialog → AlertDialog →带图标弹窗
+
+效果
+
+标题上方显示一个图标
+
+#### 示例代码
+
+```java
+// ...
+// 省略和2.1相同的代码
+// 设置图标
+// 支持资源id（int）、Drawable
+builder.setIcon(R.drawable.ic_starbucks);
+// ...
+```
+
+#### 注意点
+
+- 由于对话框背景默认是白色或者黑色，如果配置的图标是白底或者黑底，请自行处理是否要加描边或者阴影，Dialog 本身不会自动处理
+
+- 图标容器大小是固定的，无法自定义
+
+### 2.4 带注释的弹窗
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/containers/dialog/code/comment-1.jpeg',
+      alt: '带注释的弹窗',
+      caption: '带注释的弹窗',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/comment-2.jpeg',
+      alt: '带注释的弹窗',
+      caption: '带注释的弹窗',
+    },
+  ]}
+/>
+
+#### 适用场景
+
+需要在基本信息外有附加说明时
+
+Demo 位置
+
+Dialog → AlertDialog →带注释弹窗
+
+效果
+
+信息下方显示字号较小、颜色较浅的次要信息
+
+#### 示例代码
+
+```java
+// ...
+// 省略和2.1相同的代码
+// 设置注释
+// 支持资源 id（int）、String
+String comment = "*长按电源键3秒可以进入关机界面";
+builder.setComment(comment);
+// ...
+```
+
+#### 注意点
+
+- 注释属于内容区域
+
+- 注释为 1 行时，居中显示，大于等于 2 行时则左对齐（RTL 下为右对齐）
+
+- 注释显示在 Message 的下方，但是在自定义布局区域的上方
+
+### 2.5 带输入框并且自动弹出输入法的弹窗
+
+#### 适用场景
+
+新建文件或文件夹、重命名文件或文件夹等输入类场景
+
+效果
+
+仅有标题和一个输入法外加2个按钮
+
+#### 示例代码
+
+```java
+// 下面是创建显示 Dialog 的逻辑
+AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+builder.setHapticFeedbackEnabled(true);
+builder.setEnableEnterAnim(true);
+View custView = LayoutInflater.from(contextThemeWrapper).inflate(R.layout.dialog_edittext_layout, null);
+builder.setTitle("密码输入框");
+builder.setView(custView);
+// 下面的点击事件回调监听设置为了 null，业务根据自身需求进行设置
+builder.setPositiveButton("确定", null);
+builder.setNegativeButton("取消", null);
+builder.setOnShowListener(dialog ->
+        showSoftInputAt(((AlertDialog) dialog).findViewById(R.id.state_dialog_input_area)));
+AlertDialog dialog = builder.create();
+dialog.show();
+
+// 下面是自动拉起键盘的逻辑方法 showSoftInputAt()
+public static void showSoftInputAt(final View view) {
+    view.postDelayed(() -> {
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(true);
+        view.requestFocus();
+        ContextCompat.getSystemService(view.getContext().getApplicationContext(), InputMethodManager.class).showSoftInput(view, 0);
+    }, 100);
+}
+```
+
+#### 注意点
+
+- 输入框属于自定义区域
+
+- 如果想要更复杂的布局效果，请自行配置自定义布局，并通过 setView 设置给对话框
+
+- 当前版本下，要想没有对话框和输入法的动画冲突，必须在对话框的 onShow 回调中延时 100 ms 后主动呼出输入法
+
+### 2.6 简单的单选弹窗
+
+#### 弹窗效果
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/containers/dialog/code/single-choice-1.jpeg',
+      alt: '单选弹窗',
+      caption: '单选弹窗',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/single-choice-2.jpeg',
+      alt: '单选弹窗',
+      caption: '单选弹窗',
+    },
+  ]}
+/>
+
+#### 示例代码
+
+```java
+AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+builder.setHapticFeedbackEnabled(true);
+builder.setEnableEnterAnim(true);
+builder.setTitle("单选弹窗");
+String [] strings = new String[]{"充电", "MTP", "PTP"};
+builder.setSingleChoiceItems(strings, 0, null);
+// 下面的点击事件回调监听设置为了 null，业务根据自身需求进行设置
+builder.setPositiveButton("确定", null);
+builder.setNegativeButton("取消", null);
+AlertDialog dialog = builder.create();
+dialog.show();
+```
+
+### 2.7 简单的多选弹窗
+
+#### 弹窗效果
+
+![多选弹窗](/media/os4/components/containers/dialog/code/multi-choice.jpeg)
+
+#### 示例代码
+
+```java
+AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+builder.setHapticFeedbackEnabled(true);
+builder.setEnableEnterAnim(true);
+builder.setTitle("多选弹窗");
+String [] strings = new String[]{"充电", "MTP", "PTP"};
+builder.setMultiChoiceItems(strings, booleans, (dialog, which, isChecked) -> {
+    // do nothing
+});
+// 下面的点击事件回调监听设置为了 null，业务根据自身需求进行设置
+builder.setPositiveButton("确定", null);
+builder.setNegativeButton("取消", null);
+AlertDialog dialog = builder.create();
+dialog.show();
+```
+
+### 2.8 带警示按钮弹窗
+
+#### 适用场景
+
+应用在一些警示弹窗上，对用户操作进行一些风险提示
+
+#### 效果
+
+弹窗包含取消按钮和警示按钮样式，即将默认确认按钮的样式替换为警示按钮的样式
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/containers/dialog/code/warning-1.jpeg',
+      alt: '警示按钮不可点击',
+      caption: '警示按钮不可点击',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/warning-2.jpeg',
+      alt: '警示按钮',
+      caption: '警示按钮',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/warning-3.jpeg',
+      alt: '深色警示按钮不可点击',
+      caption: '深色警示按钮不可点击',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/warning-4.jpeg',
+      alt: '取消和警示按钮',
+      caption: '取消和警示按钮',
+    },
+  ]}
+/>
+
+#### 示例代码
+
+代码见 miuix sample 中，DialogCaseHelper 类中 `else if (id == R.id.btn_warning)` 分支和 `else if (id == R.id.btn_cancel_warning)` 分支的部分，详细代码如下，注：具体的样式效果需要在创建 Builder 时设定 `R.style.AlertDialog_Theme_DayNight_Danger` 这个主题，才可自动将默认的确定按钮替换为警示按钮的样式。
+
+```java
+else if (id == R.id.btn_warning) {
+            // 若需要在 Primary Button 位置显示警示态按钮弹窗，使用 R.style.AlertDialog_Theme_DayNight_Danger 样式即可
+            AlertDialog.Builder warningBuilder = new AlertDialog.Builder(activity, R.style.AlertDialog_Theme_DayNight_Danger);
+            warningBuilder.setTitle("警示按钮不可点击弹窗");
+            warningBuilder.setMessage("使用 miuix 提供的 Danger 主题样式后，" +
+                    "确定按钮的样式自动替换为显示警示按钮样式，且不可点击状态");
+            // 使用上面 style 样式后，PositiveButton 的样式自动切换为警示态的 Button 样式(红色字体，白色背景)
+            warningBuilder.setPositiveButton("确定", null);
+            warningBuilder.setNegativeButton("取消", null);
+            AlertDialog dialog = warningBuilder.show();
+            // 拿到警示态 Button，设置不可用
+            Button disabledWarningBtn = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+            disabledWarningBtn.setText("警示(不可点击)");
+            disabledWarningBtn.setEnabled(false);
+            return dialog;
+} else if (id == R.id.btn_cancel_warning) {
+            AlertDialog.Builder warningBuilder = new AlertDialog.Builder(activity, R.style.AlertDialog_Theme_DayNight_Danger);
+            warningBuilder.setTitle("取消和警示按钮弹窗");
+            warningBuilder.setMessage("使用 miuix 提供的 Danger 样式后，" +
+                    "确定按钮的样式自动替换为显示警示按钮样式，显示取消按钮和警示按钮的弹窗效果");
+            warningBuilder.setNegativeButton("取消", null);
+            // 下面需注意，使用 addXXXButton() 接口时，listener 必须设置，否则会有空指针异常
+            warningBuilder.setPositiveButton("警示", null);
+            return warningBuilder.show();
+}
+```
+
+**注：若想要添加多个红色字体颜色的按钮，则调用 builder.addPositiveButton() 方法进行添加**
+
+### 2.9 Service 中创建弹窗
+
+由于在 miuix AlertDialog 的内部逻辑中需要通过传入的 Context 上下文对象获取 display 的相关信息，因此在 Service 中创建弹窗需要注意，使用的上下文对象 Context 需要尽量确保该上下文对象已关联了 display 信息，例如下面的创建代码中，直接将 DialogService.this 对象作为 Context 对象传递用于创建 Dialog，则会存在问题，由于 DialogService.this 对象直接继承自 Service，该对象中的 Context 上下文是没有关联 Display 信息的，可能会导致位置显示存在偏差的问题，尽管 miuix AlertDialog 内部做过兜底处理，但为了确保显示位置一定没有问题，需要传递的 Context 对象尽量为例如 Activity 或者 Fragment 中关联了 Display 信息的 Context 对象
+
+```java
+AlertDialog dialog = new AlertDialog.Builder(DialogService.this,
+     R.style.AlertDialog_Theme_DayNight)
+    .setTitle("Service Dialog")
+    .setMessage("测试从Service中启动Dialog")
+    .setPositiveButton("OK", null)
+    .setNegativeButton("Cancel", null)
+    .create();
+```
+
+### 2.10 时间选择弹窗
+
+#### 弹窗效果
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/containers/dialog/code/time-1.jpeg',
+      alt: '时间选择弹窗',
+      caption: '时间选择弹窗',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/time-2.jpeg',
+      alt: '时间选择弹窗',
+      caption: '时间选择弹窗',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/time-3.jpeg',
+      alt: '时间选择弹窗',
+      caption: '时间选择弹窗',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/time-4.jpeg',
+      alt: '时间选择弹窗',
+      caption: '时间选择弹窗',
+    },
+  ]}
+/>
+
+#### 示例代码
+
+```java
+Calendar c = new Calendar();
+TimePickerDialog d = new TimePickerDialog(activity, new TimePickerDialog.OnTimeSetListener() {
+    @Override
+    public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
+        Toast.makeText(activity, hourOfDay + "时" + minute + "分", Toast.LENGTH_SHORT).show();
+    }
+}, c.get(Calendar.HOUR), c.get(Calendar.MINUTE), DateFormat.is24HourFormat(activity));
+d.setHapticFeedbackEnabled(true);
+d.setTitle("选择时间");
+d.show();
+```
+
+### 2.11 自定义背景弹窗
+
+#### 弹窗效果
+
+![自定义背景弹窗](/media/os4/components/containers/dialog/code/custom-bg.jpeg)
+
+#### 示例代码
+
+```java
+AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+builder.setHapticFeedbackEnabled(true);
+builder.setEnableEnterAnim(true);
+// 动态替换 Dialog 背景图
+builder.setTitle("加载失败，请重新应用");
+builder.setIcon(R.drawable.ic_starbucks);
+// 下面的点击事件回调监听设置为了 null，业务根据自身需求进行设置
+builder.setPositiveButton("确定", null);
+builder.setNegativeButton("取消", null);
+AlertDialog dialog = builder.show();
+// 自定义 Title 字体颜色
+TextView titleTextView = dialog.findViewById(R.id.alertTitle);
+titleTextView.setTextColor(Color.RED);
+// 自定义 panel 背景
+DialogParentPanel2 parentPanel = dialog.findViewById(R.id.parentPanel);
+Resources resources = contextThemeWrapper.getResources();
+// 获取要缩放的 Drawable
+BitmapDrawable originalDrawable = (BitmapDrawable) resources.getDrawable(R.drawable.fih);
+// 获取原始 Bitmap
+Bitmap originalBitmap = originalDrawable.getBitmap();
+// 按比例缩放加载的背景图
+float scale = 0.5f;
+int newWidth = (int) (originalBitmap.getWidth() * scale);
+int newHeight = (int) (originalBitmap.getHeight() * scale);
+Bitmap scaledBitmap = Bitmap.createScaledBitmap(originalBitmap, newWidth, newHeight, true);
+// 创建缩放后大小的 BitmapDrawable
+BitmapDrawable scaledDrawable = new BitmapDrawable(resources, scaledBitmap);
+parentPanel.setBackground(scaledDrawable);
+Button positiveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+Button negativeButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
+positiveButton.setBackground(createButtonBackground(activity, Color.RED));
+negativeButton.setBackground(createButtonBackground(activity, Color.GRAY));
+
+// 下面是自定义背景的方法
+private static Drawable createButtonBackground(Context context, int color) {
+    Drawable fg;
+    // 按压效果 drawable
+    if (ViewUtils.isNightMode(context)) {
+        fg = context.getResources().getDrawable(miuix.appcompat.R.drawable.miuix_appcompat_coloured_btn_fg_dark, null);
+    } else {
+        fg = context.getResources().getDrawable(miuix.appcompat.R.drawable.miuix_appcompat_coloured_btn_fg_light, null);
+    }
+
+    // 背景drawable
+    float radius;
+    if (RomUtils.isMiuiXVSdkSupported()) {
+        radius = context.getResources().getDimensionPixelSize(miuix.appcompat.R.dimen.miuix_appcompat_button_bg_corner_radius);
+    } else {
+        radius = context.getResources().getDimensionPixelSize(miuix.appcompat.R.dimen.miuix_appcompat_capsule_button_bg_corner_radius);
+    }
+    int height = context.getResources().getDimensionPixelSize(miuix.appcompat.R.dimen.miuix_appcompat_button_height);
+    SmoothContainerDrawable2 bg = new SmoothContainerDrawable2();
+    bg.setCornerRadius(radius);
+    bg.setUseSmooth(true);
+    ShapeDrawable shapeDrawable = new ShapeDrawable(new RectShape());
+    shapeDrawable.setIntrinsicHeight(height);
+    shapeDrawable.setColorFilter(color, PorterDuff.Mode.SRC);
+    bg.setChildDrawable(shapeDrawable);
+
+    // 需要通过LayerListDrawable将按压效果与背景drawable集成
+    return new LayerDrawable(new Drawable[]{bg, fg});
+}
+```
+
+#### 注意点
+
+1. 自定义 Dialog 背景时，切记需要先调用 show() 方法之后，再次获取对应的 View 进行定制
+
+### 2.12 自定义内容弹窗
+
+#### 弹窗效果
+
+![自定义内容弹窗](/media/os4/components/containers/dialog/code/custom-content.jpeg)
+
+#### 示例代码
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:forceDarkAllowed="false"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/alertTitle"
+            style="?android:attr/textAppearanceMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="43.63dp"
+            android:layout_marginEnd="43.63dp"
+            android:text="自定义View 的内容，很多很多多很多很多很多很多，凑够两行内容"
+            android:textDirection="locale" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:layout_marginTop="6.54dp"
+            android:background="#33FF7433" />
+        <EditText
+            android:id="@+id/dialog_input_area"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/miuix_appcompat_dialog_button_panel_horizontal_margin"
+            android:layout_marginTop="7.27dp"
+            android:layout_marginEnd="@dimen/miuix_appcompat_dialog_button_panel_horizontal_margin" />
+        <miuix.androidbasewidget.widget.StateEditText
+            android:id="@+id/state_dialog_input_area"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/miuix_appcompat_dialog_button_panel_horizontal_margin"
+            android:layout_marginTop="7.27dp"
+            android:layout_marginEnd="@dimen/miuix_appcompat_dialog_button_panel_horizontal_margin" />
+        <androidx.appcompat.widget.AppCompatCheckBox
+            android:id="@android:id/checkbox"
+            style="?attr/dialogCheckBoxStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="43.63dp"
+            android:layout_marginTop="18.9dp"
+            android:layout_marginEnd="43.63dp"
+            android:drawablePadding="@dimen/miuix_appcompat_dialog_checkbox_inner_padding"
+            android:text="自定义view" />
+    </LinearLayout>
+</ScrollView>
+```
+
+```java
+AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+builder.setHapticFeedbackEnabled(true);
+builder.setEnableEnterAnim(true);
+builder.setTitle("自定义View弹窗");
+builder.setView(R.layout.dialog_cust_layout);
+// 下面的点击事件回调监听设置为了 null，业务根据自身需求进行设置
+builder.setPositiveButton("确定", null);
+builder.setNegativeButton("取消", null);
+AlertDialog dialog = builder.create();
+dialog.show();
+```
+
+### 2.13 自定义 Title 区域弹窗
+
+![自定义标题区域](/media/os4/components/containers/dialog/code/custom-title.jpeg)
+
+具体实现，代码如下
+
+1. 首先编写自定义 Title 的布局文件
+
+2. 将布局文件通过接口设置给 AlertDialog
+
+```java
+AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+builder.setHapticFeedbackEnabled(true);
+builder.setEnableEnterAnim(true);
+// 设置自定义 Title 区
+View titleView = View.inflate(activity, R.layout.dialog_cust_title, null);
+builder.setCustomTitle(titleView);
+// 下面的点击事件回调监听设置为了 null，业务根据自身需求进行设置
+builder.setPositiveButton("确定", null);
+builder.setNegativeButton("取消", null);
+AlertDialog dialog = builder.create();
+dialog.show();
+```
+
+### 2.14 按钮配置弹窗
+
+#### 弹窗效果
+
+![重新配置按钮](/media/os4/components/containers/dialog/code/button-config.jpeg)
+
+#### 示例代码
+
+示例 1 代码：
+
+```java
+AlertDialog.Builder builder = new AlertDialog.Builder(this);
+builder.setTitle("重新配置按钮");
+builder.setMessage("确定按钮应置灰，测试转屏、分屏等场景");
+builder.setPositiveButton(android.R.string.ok, null);
+builder.setNegativeButton(android.R.string.cancel, null);
+builder.setEnableDialogImmersive(mImmersive.isChecked());
+builder.setEnableEnterAnim(!mDisableEnterAnim.isChecked());
+builder.setHapticFeedbackEnabled(mEnableHapticFeedback.isChecked());
+AlertDialog d = builder.show();
+Button b = d.getButton(DialogInterface.BUTTON_POSITIVE);
+b.setText("不许确定");
+b.setEnabled(false);
+```
+
+示例 2 代码：
+
+```java
+AlertDialog.Builder builder = new AlertDialog.Builder(this);
+builder.setTitle("显示后变长按钮的弹窗");
+builder.setMessage("消息:这先是一个普通按钮弹窗，1s后变长按钮");
+builder.setOnShowListener(new DialogInterface.OnShowListener() {
+    @Override
+    public void onShow(DialogInterface dialog) {
+        AlertDialog d = (AlertDialog) dialog;
+        d.getButton(DialogInterface.BUTTON_NEGATIVE).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                d.getButton(DialogInterface.BUTTON_NEGATIVE).setText("设置按钮长长长长长文案");
+            }
+        }, 1000);
+    }
+});
+builder.setPositiveButton(android.R.string.ok, null);
+builder.setNegativeButton(android.R.string.cancel, null);
+AlertDialog dialog = builder.create();
+dialog.show();
+```
+
+### 2.16 更多示例
+
+请查看 MIUIX Sample 代码：
+
+- https://opengrok.pt.xiaomi.com/opengrok2/xref/miui-separate-app-dev/miui/sdk/libraries/miuix/sample/src/main/java/com/miui/androidx/samples/dialog/DialogActivity.java
+
+- https://opengrok.pt.xiaomi.com/opengrok2/xref/miui-separate-app-dev/miui/sdk/libraries/miuix/sample/src/main/java/com/miui/androidx/samples/dialog/DialogFragment.java
+
+## 三、不同机型行为差异
+
+### 手机和折叠机
+
+在普通手机（如小米 12）和折叠手机（Mix Fold、Mix Fold2）上，对话框为底部对齐，出现动画是从底部屏幕外进入到预定位置，退出动画是从预定位置向下方屏幕外滑出。
+
+<SpecImageGrid
+  items={[
+    {
+      src: '/media/os4/components/containers/dialog/code/phone-fold-1.jpeg',
+      alt: '手机和折叠机上的弹窗',
+      caption: '手机和折叠机上的弹窗',
+    },
+    {
+      src: '/media/os4/components/containers/dialog/code/phone-fold-2.jpeg',
+      alt: '手机和折叠机上的弹窗',
+      caption: '手机和折叠机上的弹窗',
+    },
+  ]}
+/>
+
+### 平板
+
+在平板设备（如小米平板 5）上，对话框为居中显示
+
+### 弹窗内容区宽度与两侧边距
+
+弹窗的宽度基于窗口可用宽度进行计算，计算规则如下：
+
+（1）以横向布局显示则固定为 576dp，如下图
+
+![横向布局时弹窗宽度](/media/os4/components/containers/dialog/code/width.jpeg)
+
+（2）若可用窗口宽度（规避 systemBar 与钻孔后）`usableWindowWidthDp >= 394dp`，则弹窗宽度指定为最大的宽度 370dp
+
+（3）若在 Pad 或者 Fold 内屏中等大屏设备中全屏显示，则弹窗宽度为指定的 376dp
+
+（4）若其他情况下，可用窗口宽度 `usableWindowWidthDp < 394dp`，则弹窗宽度指定为 usableWindowWidth 减去两侧 margin。margin 取值规则如下：
+
+`margin = usableWindowWidthDp >= 360dp ? 12dp : 8dp`
+
+## 四、Dialog 和 DialogFragment 的区别
+
+使用 DialogFragment 显示对话框，在深色模式切换等引起界面重建的场景下可以让对话框始终保持显示，直接使用 Dialog 则无法直接获得这样的效果，开发者可以根据自己项目的实际需求决定采用哪种方式显示对话框。
+
+### 4.1 Dialog 的显示和隐藏
+
+直接使用 Dialog 的 show 方法可以显示对话框，dismiss 方法可以退出对话框。需要注意，使用 dismiss 时必须保证 Activity 附着在 Window 上，否则必须使用 dismissWithoutAnimation 来避免 FC（应用崩溃）。
+
+### 4.2 DialogFragment 的显示和隐藏
+
+## 五、指定浅色或深色模式显示
+
+通常情况下，对话框会跟随系统的显示模式（即深色模式下，对话框是黑底白字，非深色模式下，对话框是白底黑字）。
+
+如果开发者需要在特定界面下不跟随当前 Application、Activity 或 Fragment 的主题，亦或不跟随系统的深浅色模式显示，则需要在创建对话框的时候指定。
+
+示例代码：
+
+## 常见问题
+
+1. 由于 sdk 版本低文件格式不兼容导致的编译报错问题
+
+    如下图所示，出现 dialog_anim_slide_out_bottom_exist_ime.xml 编译报错问题，这时需要业务检查自己的 SDK 版本是否在 33 版本以上，即 compileSDK 配置指定的版本是 33 以上
+
+![dialog 动画资源编译报错](/media/os4/components/containers/dialog/code/compile-error.jpeg)
+
+```java
+// 其中需要注意 R.style.AlertDialog_Theme_DayNight 为 miuix 内部提供的主题样式
+// 分别有 R.style.AlertDialog_Theme_Light
+// R.style.AlertDialog_Theme_Dark 以及上述的 DayNight 模式，业务根据需求选择
+AlertDialog.Builder builder =
+new AlertDialog.Builder(context, R.style.AlertDialog_Theme_DayNight);
+```
