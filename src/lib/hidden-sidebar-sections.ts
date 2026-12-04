@@ -21,43 +21,8 @@ export function isHiddenSidebarFolder(folder: string | undefined): boolean {
 }
 
 export function isHiddenSidebarUrl(url: string): boolean {
-  const path = normalizeSidebarPath(url);
+  const path = url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url;
   return HIDDEN_SIDEBAR_URLS.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),
   );
-}
-
-/** OS4 通用设计标准下暂不展示于侧栏的页面（`meta.json` 用 `!` 排除；URL 仍可直接打开）。 */
-const HIDDEN_SIDEBAR_GENERAL_URL_PREFIXES = [
-  '/docs/os4/general/layout',
-  '/docs/os4/general/motion',
-  '/docs/os4/general/copywriting',
-  '/docs/os4/general/inclusive',
-] as const;
-
-const HIDDEN_SIDEBAR_GENERAL_FOLDERS = ['os4/general/inclusive'] as const;
-
-function normalizeSidebarPath(url: string): string {
-  return url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url;
-}
-
-export function isHiddenSidebarGeneralPage(url: string): boolean {
-  const path = normalizeSidebarPath(url);
-  return HIDDEN_SIDEBAR_GENERAL_URL_PREFIXES.some(
-    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
-  );
-}
-
-export function isHiddenSidebarGeneralFolder(
-  folder: string | undefined,
-): boolean {
-  return (
-    folder !== undefined &&
-    (HIDDEN_SIDEBAR_GENERAL_FOLDERS as readonly string[]).includes(folder)
-  );
-}
-
-/** 侧栏与页脚导航均应跳过的 URL（一级隐藏目录 + 通用设计隐藏页）。 */
-export function isHiddenSidebarNavUrl(url: string): boolean {
-  return isHiddenSidebarUrl(url) || isHiddenSidebarGeneralPage(url);
 }

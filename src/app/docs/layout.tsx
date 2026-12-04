@@ -7,10 +7,7 @@ import {
   HiddenNavSidebarTrigger,
   useHiddenNavSidebar,
 } from '@/components/docs/HiddenNavSidebar';
-import {
-  HiddenSidebarFolder,
-  HiddenSidebarItem,
-} from '@/components/docs/HiddenSidebarSections';
+import { HiddenSidebarFolder } from '@/components/docs/HiddenSidebarSections';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { baseOptions } from '@/lib/layout.shared';
 
@@ -26,7 +23,6 @@ export default function Layout({ children }: LayoutProps<'/docs'>) {
         banner: <DocsVersionSwitcher key="docs-version-switcher" tabs={tabs} />,
         components: {
           Folder: HiddenSidebarFolder,
-          Item: HiddenSidebarItem,
         },
       }}
       slots={{
