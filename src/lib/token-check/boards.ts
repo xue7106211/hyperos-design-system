@@ -5,6 +5,7 @@
  * 画板 = 宽或高等于 HyperOS 设备屏幕尺寸的 Frame / 组件 / 实例。
  * 只看画板外侧：画板内部的内容照常统计（内部的标注仍由 classify 的名称规则处理）。
  */
+import { ANNOTATION_NAME } from './classify';
 import type { FigmaNode } from './figma-api-types';
 
 /** 手机 392、外屏 452、Q18 654 / 925、pad 949 / 1422 */
@@ -38,7 +39,10 @@ function collect(node: FigmaNode, layout: BoardLayout): boolean {
   const outside: string[] = [];
   for (const child of node.children ?? []) {
     if (child.visible === false) continue;
-    if (isScreenBoard(child)) {
+    // 名字像说明（「交互说明」「标注」）的图层即使是屏幕尺寸，也按画板外处理，不往里找
+    if (ANNOTATION_NAME.test(child.name)) {
+      outside.push(child.id);
+    } else if (isScreenBoard(child)) {
       layout.boards.add(child.id);
       found = true;
     } else if (GROUPING_TYPES.has(child.type) && collect(child, layout)) {
@@ -65,6 +69,8 @@ export function detectBoards(root: FigmaNode): BoardLayout | null {
 
 /** 写给设计师的忽略原因 */
 export function outsideDetail(node: FigmaNode): string {
+  const annotation = node.name.match(ANNOTATION_NAME);
+  if (annotation) return `画板外的说明，名称含「${annotation[0]}」`;
   if (node.type === 'TEXT') return '画板外的说明文字';
   if (node.type === 'SECTION') return '画板外的区块，里面没有设计稿画板（如组件定义区）';
   if (node.type === 'LINE' || node.type === 'VECTOR') return '画板外的分隔线 / 标注线';

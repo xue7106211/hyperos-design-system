@@ -50,6 +50,13 @@ describe('detectBoards', () => {
     assert.deepEqual([...layout.outside].sort(), ['3:1', '3:2', '3:3', '4:1', '5:3']);
   });
 
+  it('treats a screen-sized frame named like a note as outside', () => {
+    const withNote = { ...page, children: [...page.children, screen('6:1', '交互说明', 9000)] };
+    const layout = detectBoards(withNote);
+    assert.ok(!layout.boards.has('6:1'));
+    assert.ok(layout.outside.has('6:1'));
+  });
+
   it('returns null for a single screen or a section without boards', () => {
     assert.equal(detectBoards(screen('a', 'x', 0)), null);
     assert.equal(detectBoards(page.children[5]), null);
