@@ -111,3 +111,8 @@ export function groupFindings(findings: Finding[]): CheckSection[] {
     })
     .sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || rankOf(a.checkId) - rankOf(b.checkId));
 }
+
+/** 合并同类 UI 后的处数；标题和导出都用这个口径，括号里再注明图层数 */
+export function uiCount(sections: readonly CheckSection[]): number {
+  return sections.reduce((sum, section) => sum + section.uiTotal, 0);
+}

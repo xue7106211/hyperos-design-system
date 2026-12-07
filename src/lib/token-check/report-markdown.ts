@@ -2,7 +2,7 @@
  * 把检查报告导出为中文 Markdown。
  */
 import { checkLabelOf, findingFieldLabel, tokenDisplay } from './check-labels';
-import { groupFindings } from './finding-groups';
+import { groupFindings, uiCount } from './finding-groups';
 import type {
   BindableProperty,
   BindingState,
@@ -172,11 +172,14 @@ export function reportToMarkdown(
   }
 
   // 准确性发现
-  push(`## 准确性发现（${report.findings.length}）`, '');
+  const findingSections = groupFindings(report.findings);
+  const findingTotal = uiCount(findingSections);
+  const layerNote = findingTotal < report.findings.length ? `，共 ${report.findings.length} 个图层` : '';
+  push(`## 准确性发现（${findingTotal} 处${layerNote}）`, '');
   if (report.findings.length) {
     push('| 图层 | 级别 | 检查 | 字段 | 说明 | 当前 Token | 建议 |', '| --- | --- | --- | --- | --- | --- | --- |');
     // 同类 UI（同一问题、名字路径相同的多个实例）只列一行，注明处数
-    for (const section of groupFindings(report.findings)) {
+    for (const section of findingSections) {
       for (const group of section.groups) {
         for (const ui of group.ui) {
           const finding = ui.representative;

@@ -2,6 +2,7 @@
 
 import { Accordion } from '@/components/arc/accordion/accordion';
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { groupFindings, uiCount } from '@/lib/token-check/finding-groups';
 import { groupIssuesByFix } from '@/lib/token-check/fix-groups';
 import {
   applyWaivers,
@@ -111,6 +112,7 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
     const { report, waived } = useMemo(() => applyWaivers(raw, waivers), [raw, waivers]);
     const diff = useRunDiff(raw);
     const fixes = useMemo(() => groupIssuesByFix(report.issues), [report.issues]);
+    const findingCount = useMemo(() => uiCount(groupFindings(report.findings)), [report.findings]);
     const [filterRequest, setFilterRequest] = useState<StateFilterRequest>();
     const filterState = useCallback(
       (state: StateFilterRequest['state']) => {
@@ -122,7 +124,7 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
     const anchors: Anchor[] = [
       { id: 'tc-verdict', label: '结论' },
       { id: 'tc-issues', label: '待绑定评估', count: fixes.length },
-      { id: 'tc-accuracy', label: '准确性评估', count: report.findings.length },
+      { id: 'tc-accuracy', label: '准确性评估', count: findingCount },
     ];
     const [active, setActive] = useActiveSection(sectionIds);
 

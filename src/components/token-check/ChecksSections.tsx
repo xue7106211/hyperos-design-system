@@ -5,7 +5,7 @@ import { Accordion } from '@/components/arc/accordion/accordion';
 import { EmptyState } from '@/components/arc/empty-state/empty-state';
 import { findingTitle, tokenDisplay } from '@/lib/token-check/check-labels';
 import { FindingPreview } from './FindingPreview';
-import { groupFindings, type CheckSection, type FindingGroup, type SameUi } from '@/lib/token-check/finding-groups';
+import { groupFindings, uiCount, type CheckSection, type FindingGroup, type SameUi } from '@/lib/token-check/finding-groups';
 import { waiverKey } from '@/lib/token-check/review-state';
 import type { BindableProperty, Exclusion, Finding, TokenCheckReport } from '@/lib/token-check/types';
 import {
@@ -33,12 +33,17 @@ const PAGE_SIZE = 20;
 export function AccuracySection({ report }: { report: TokenCheckReport }) {
   const { findings } = report;
   const sections = useMemo(() => groupFindings(findings), [findings]);
+  const total = uiCount(sections);
   return (
     <Section
       id="tc-accuracy"
       title="准确性评估"
-      count={findings.length}
-      description="确认已绑定的 Token 用得对不对"
+      count={total}
+      description={
+        total < findings.length
+          ? `确认已绑定的 Token 用得对不对。同类 UI 已合并，共 ${findings.length} 个图层`
+          : '确认已绑定的 Token 用得对不对'
+      }
     >
       {findings.length === 0 ? (
         <div className="tc-box">

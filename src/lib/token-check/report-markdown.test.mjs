@@ -19,7 +19,7 @@ const md = reportToMarkdown(report);
 
 describe('reportToMarkdown', () => {
   it('contains the required sections in Chinese', () => {
-    for (const heading of ['# Figma Token 绑定检查报告', '## 总览', '## 分类覆盖率', '## 排除统计', '## 待绑定评估（11）', '## 准确性发现（1）', '## 需要人工确认']) {
+    for (const heading of ['# Figma Token 绑定检查报告', '## 总览', '## 分类覆盖率', '## 排除统计', '## 待绑定评估（11）', '## 准确性发现（1 处）', '## 需要人工确认']) {
       assert.ok(md.includes(heading), heading);
     }
   });
