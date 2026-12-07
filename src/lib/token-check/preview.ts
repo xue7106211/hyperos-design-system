@@ -43,3 +43,25 @@ export function cropRect(preview: FindingPreview, padding = PREVIEW_PADDING): Cr
   if (x1 <= x0 || y1 <= y0) return { x: 0, y: 0, width: screen.width, height: screen.height };
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
+
+/**
+ * 固定比例的裁剪区域：在 cropRect 的基础上，以图层为中心向两侧扩展到目标宽高比，
+ * 碰到屏幕边缘时整体平移，保证所有缩略图同一尺寸。屏幕本身不够宽（或不够高）时取满这一边。
+ */
+export function fitCrop(preview: FindingPreview, aspect: number, padding = PREVIEW_PADDING): CropRect {
+  const base = cropRect(preview, padding);
+  const { screen } = preview;
+  let width = base.width;
+  let height = base.height;
+  if (width / height < aspect) width = Math.min(screen.width, height * aspect);
+  else height = Math.min(screen.height, width / aspect);
+  const centerX = base.x + base.width / 2;
+  const centerY = base.y + base.height / 2;
+  const clamp = (start: number, size: number, max: number) => Math.min(Math.max(0, start), Math.max(0, max - size));
+  return {
+    x: clamp(centerX - width / 2, width, screen.width),
+    y: clamp(centerY - height / 2, height, screen.height),
+    width,
+    height,
+  };
+}

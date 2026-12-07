@@ -3,11 +3,11 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/arc/button/button';
-import { cropRect } from '@/lib/token-check/preview';
+import { fitCrop } from '@/lib/token-check/preview';
 import type { FindingPreview as Preview } from '@/lib/token-check/types';
 
-/** 缩略图最大尺寸（CSS 像素） */
-const THUMB_MAX = { width: 168, height: 128 };
+/** 缩略图固定尺寸（CSS 像素）：所有缩略图同宽同高，列表对齐 */
+const THUMB = { width: 168, height: 128 };
 
 /** 同一屏、同一设计稿版本只请求一次；失败的请求不留缓存，下次展开重试 */
 const imageRequests = new Map<string, Promise<string>>();
@@ -65,9 +65,11 @@ function useScreenImage(preview: Preview, active: boolean): State {
 export function FindingPreview({ preview, label, active }: { preview: Preview; label: string; active: boolean }) {
   const state = useScreenImage(preview, active);
   const [open, setOpen] = useState(false);
-  const crop = cropRect(preview);
-  const scale = Math.min(THUMB_MAX.width / crop.width, THUMB_MAX.height / crop.height, 2);
-  const size = { width: Math.round(crop.width * scale), height: Math.round(crop.height * scale) };
+  const crop = fitCrop(preview, THUMB.width / THUMB.height);
+  // 裁剪区域已按缩略图比例扩展；屏幕太窄或太矮取不满时，图在框里居中，空白用底色
+  const scale = Math.min(THUMB.width / crop.width, THUMB.height / crop.height, 2);
+  const size = THUMB;
+  const offset = { x: (THUMB.width - crop.width * scale) / 2, y: (THUMB.height - crop.height * scale) / 2 };
 
   if (state.status === 'error') {
     return (
@@ -96,11 +98,11 @@ export function FindingPreview({ preview, label, active }: { preview: Preview; l
           style={{
             width: preview.screen.width * scale,
             height: preview.screen.height * scale,
-            left: -crop.x * scale,
-            top: -crop.y * scale,
+            left: offset.x - crop.x * scale,
+            top: offset.y - crop.y * scale,
           }}
         />
-        <span className="tc-preview-mark" style={markStyle(preview, crop, scale)} />
+        <span className="tc-preview-mark" style={markStyle(preview, { x: crop.x - offset.x / scale, y: crop.y - offset.y / scale }, scale)} />
       </button>
       {open ? <ScreenDialog url={state.url} preview={preview} label={label} onClose={() => setOpen(false)} /> : null}
     </>

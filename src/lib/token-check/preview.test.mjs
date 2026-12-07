@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import './__fixtures__/setup.mjs';
 
-const { previewFor, cropRect } = await import('./preview.ts');
+const { previewFor, cropRect, fitCrop } = await import('./preview.ts');
 const { createNodeIndex } = await import('./node-index.ts');
 const { fetchScreenImage, clearImageCache } = await import('./figma-client.ts');
 const { handlePreview } = await import('./service.ts');
@@ -68,6 +68,29 @@ describe('cropRect', () => {
 
   it('falls back to the whole screen when the layer is off-screen', () => {
     assert.deepEqual(cropRect({ ...preview, box: { x: 600, y: 10, width: 20, height: 20 } }), { x: 0, y: 0, width: 392, height: 2160 });
+  });
+});
+
+describe('fitCrop', () => {
+  const preview = { fileKey: 'F', screenId: 's', screen: { width: 392, height: 2160 }, box: { x: 172, y: 148, width: 48, height: 51 } };
+  const aspect = 168 / 128;
+
+  it('expands to the thumbnail aspect around the layer', () => {
+    const crop = fitCrop(preview, aspect);
+    assert.ok(Math.abs(crop.width / crop.height - aspect) < 1e-9);
+    assert.ok(crop.x <= 172 && crop.x + crop.width >= 220);
+  });
+
+  it('shifts inside the screen at the edges', () => {
+    const crop = fitCrop({ ...preview, box: { x: 2, y: 2000, width: 20, height: 150 } }, aspect);
+    assert.equal(crop.x, 0);
+    assert.ok(crop.y + crop.height <= 2160 + 1e-9);
+  });
+
+  it('uses the full width when the screen is too narrow', () => {
+    const crop = fitCrop({ ...preview, screen: { width: 100, height: 2000 }, box: { x: 10, y: 500, width: 80, height: 300 } }, aspect);
+    assert.equal(crop.width, 100);
+    assert.equal(crop.x, 0);
   });
 });
 
