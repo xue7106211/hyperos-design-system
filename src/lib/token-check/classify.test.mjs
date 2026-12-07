@@ -17,6 +17,31 @@ const ctx = (node) => ({
 const shape = (id, type) => ({ id, name: `${type} ${id}`, type });
 
 describe('插图判定', () => {
+  it('单个路径矢量（单路径图标）视为插图', () => {
+    const node = shape('1', 'VECTOR');
+    assert.equal(classifyNode(node, ctx(node)).reason, 'illustration');
+    const frame = { id: '2', name: 'Frame 12', type: 'FRAME', children: [shape('3', 'VECTOR')] };
+    assert.equal(classifyNode(frame, ctx(frame)).reason, 'illustration');
+  });
+
+  it('单独出现的矩形、线条仍按 UI 统计', () => {
+    for (const type of ['RECTANGLE', 'LINE', 'ELLIPSE']) {
+      const node = shape('1', type);
+      assert.equal(classifyNode(node, ctx(node)).kind, 'included', type);
+    }
+  });
+
+  it('布尔运算组合的图形视为插图，即使由矩形拼成', () => {
+    const node = { id: '1', name: 'Union', type: 'BOOLEAN_OPERATION', children: [shape('2', 'RECTANGLE'), shape('3', 'RECTANGLE')] };
+    assert.equal(classifyNode(node, ctx(node)).reason, 'illustration');
+  });
+
+  it('含布尔运算的容器按一个路径矢量统计', () => {
+    const union = { id: '2', name: 'Union', type: 'BOOLEAN_OPERATION', children: [shape('3', 'RECTANGLE'), shape('4', 'RECTANGLE')] };
+    const node = { id: '1', name: '关闭', type: 'FRAME', children: [union, shape('5', 'VECTOR')] };
+    assert.equal(classifyNode(node, ctx(node)).reason, 'illustration');
+  });
+
   it('路径矢量组成的图形视为插图', () => {
     const node = { id: '1', name: 'Group', type: 'GROUP', children: [shape('2', 'VECTOR'), shape('3', 'VECTOR')] };
     assert.equal(classifyNode(node, ctx(node)).reason, 'illustration');

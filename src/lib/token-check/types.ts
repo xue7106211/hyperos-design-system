@@ -153,6 +153,17 @@ export type Finding = {
   figmaUrl: string;
   /** 所属检查目标在 report.targets 中的下标（引擎填充） */
   targetIndex?: number;
+  /** 点位配图：所在屏幕和图层在屏幕里的位置（引擎填充；旧报告没有） */
+  preview?: FindingPreview;
+};
+
+export type FindingPreview = {
+  fileKey: string;
+  /** 被渲染的屏幕（最外层 Frame） */
+  screenId: string;
+  screen: { width: number; height: number };
+  /** 图层相对屏幕左上角的外接框 */
+  box: { x: number; y: number; width: number; height: number };
 };
 
 /* ---------- 报告 ---------- */

@@ -57,7 +57,22 @@ export function parseFigmaUrl(input: string): CheckTarget | FigmaUrlError {
   return { url: raw, fileKey: key, nodeId };
 }
 
-/** 生成跳转到图层的 Figma 链接 */
-export function buildFigmaUrl(fileKey: string, nodeId: string): string {
-  return `https://www.figma.com/design/${fileKey}/?node-id=${encodeURIComponent(nodeId.replace(/:/g, '-'))}`;
+/** 从用户粘贴的链接里取文件名段（`/design/:key/:name` 或 `/design/:key/branch/:branch/:name`） */
+export function fileNameOf(input: string): string | undefined {
+  try {
+    const segments = new URL(input).pathname.split('/').filter(Boolean);
+    return segments[2] === 'branch' ? segments[4] : segments[2];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * 生成跳转到图层的 Figma 链接。
+ * 不能写成 `/design/:key/?node-id=`：Figma 会把这种空文件名路径重定向，重定向后丢掉 node-id，
+ * 打开文件但不选中图层。所以优先沿用原链接的文件名，没有时省略这一段。
+ */
+export function buildFigmaUrl(fileKey: string, nodeId: string, fileName?: string): string {
+  const path = fileName ? `${fileKey}/${fileName}` : fileKey;
+  return `https://www.figma.com/design/${path}?node-id=${encodeURIComponent(nodeId.replace(/:/g, '-'))}`;
 }

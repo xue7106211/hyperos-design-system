@@ -82,6 +82,38 @@ describe('extractProperties', () => {
     assert.deepEqual(props.map((p) => [p.category, p.state, p.value]), [['typography', 'unbound', 'MiSans 500 14/auto']]);
   });
 
+  it('takes the worst state across mixed text segments', () => {
+    const base = { fontFamily: 'MiSans', fontWeight: 400, fontSize: 14, lineHeightPx: 20 };
+    const node = {
+      id: '1:1', name: '价格', type: 'TEXT', style: base,
+      boundVariables: { fontSize: [{ type: 'VARIABLE_ALIAS', id: 'VariableID:semLink/200:2' }] },
+      characters: '¥1999起',
+      characterStyleOverrides: [0, 1, 1, 1, 1, 0],
+      styleOverrideTable: { 1: { fontWeight: 700, fontSize: 32, lineHeightPx: 40 } },
+    };
+    const [prop] = extractProperties(node, ctx());
+    assert.equal(prop.state, 'unbound');
+    assert.equal(prop.value, 'MiSans 400 14/20 + MiSans 700 32/40');
+  });
+
+  it('ignores unused or colour-only segments and keeps bound segments bound', () => {
+    const base = { fontFamily: 'MiSans', fontSize: 14 };
+    const alias = { type: 'VARIABLE_ALIAS', id: 'VariableID:semLink/200:2' };
+    const node = {
+      id: '1:1', name: '文字', type: 'TEXT', style: base,
+      boundVariables: { fontSize: [alias] },
+      characterStyleOverrides: [0, 2, 3],
+      styleOverrideTable: {
+        1: { fontSize: 99 },
+        2: { fontFamily: 'MiSans', fontSize: 14 },
+        3: { fontSize: 20, boundVariables: { fontSize: alias } },
+      },
+    };
+    const [prop] = extractProperties(node, ctx());
+    assert.equal(prop.state, 'hyperos');
+    assert.equal(prop.value, 'MiSans 14/auto + MiSans 20/auto');
+  });
+
   it('limits instance overrides to the overridden fields', () => {
     const node = {
       id: 'I1:1;2:2', name: '容器', type: 'FRAME', layoutMode: 'HORIZONTAL',

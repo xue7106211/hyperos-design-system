@@ -144,3 +144,42 @@ export function parseKitFileKeys(raw: string | undefined): string[] {
     .filter(Boolean);
   return keys.length ? keys : DEFAULT_KIT_FILE_KEYS;
 }
+
+/* ---------- 点位配图：整屏渲染 ---------- */
+
+export const IMAGE_CACHE_TTL_MS = 60 * 60 * 1000;
+const imageCache = new Map<string, { at: number; url: Promise<string> }>();
+
+export function clearImageCache(): void {
+  imageCache.clear();
+}
+
+type ImagesResponse = { err?: string | null; images?: Record<string, string | null> };
+
+/**
+ * 渲染一个屏幕为 2x PNG，返回 Figma 的临时图片地址。
+ * 同一屏的并发请求共用一次渲染；成功结果缓存 1 小时（Figma 渲染一张长屏要 6 秒左右）。
+ */
+export function fetchScreenImage(
+  fileKey: string,
+  nodeId: string,
+  options: FigmaClientOptions & { now?: number },
+): Promise<string> {
+  const now = options.now ?? Date.now();
+  const key = `${fileKey}|${nodeId}`;
+  const cached = imageCache.get(key);
+  if (cached && now - cached.at < IMAGE_CACHE_TTL_MS) return cached.url;
+
+  const url = figmaGet<ImagesResponse>(
+    `/images/${encodeURIComponent(fileKey)}?ids=${encodeURIComponent(nodeId)}&format=png&scale=2`,
+    options,
+  ).then((response) => {
+    const image = response.images?.[nodeId];
+    if (!image) throw new TokenCheckError('figma-not-found', 'Figma 没能渲染这个屏幕，可能图层已删除或画面过大。');
+    return image;
+  });
+  imageCache.set(key, { at: now, url });
+  // 失败不缓存，下次展开时重试
+  url.catch(() => imageCache.delete(key));
+  return url;
+}

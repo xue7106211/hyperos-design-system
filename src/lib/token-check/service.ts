@@ -4,7 +4,7 @@
 import type { TokenCheckConfig } from './config';
 import { runTokenCheck } from './engine';
 import { ERROR_MESSAGES, isTokenCheckError, TokenCheckError } from './errors';
-import { fetchKitComponents, fetchNodesForTargets } from './figma-client';
+import { fetchKitComponents, fetchNodesForTargets, fetchScreenImage } from './figma-client';
 import { isFigmaUrlError, parseFigmaUrl } from './figma-url';
 import type { CheckTarget, LegacySnapshot, LibrarySnapshot, TokenCheckErrorCode, TokenCheckResponse } from './types';
 
@@ -90,5 +90,35 @@ export async function handleTokenCheck(body: unknown, deps: TokenCheckDeps): Pro
     if (error instanceof TokenCheckError) return failure(error.code, error.message, error.url);
     console.error('[token-check] unexpected error:', error instanceof Error ? error.message : error);
     return failure('internal');
+  }
+}
+
+/* ---------- 点位配图 ---------- */
+
+const FILE_KEY = /^[0-9A-Za-z]{10,128}$/;
+const NODE_ID = /^I?\d+:\d+(?:;\d+:\d+)*$/;
+
+export type PreviewResponse = { ok: true; url: string } | { ok: false; error: { code: TokenCheckErrorCode; message: string } };
+
+/** GET /api/token-check/preview?fileKey=&id= ：返回屏幕渲染图的临时地址 */
+export async function handlePreview(
+  params: URLSearchParams,
+  deps: Pick<TokenCheckDeps, 'config' | 'fetch'>,
+): Promise<{ status: number; body: PreviewResponse }> {
+  const fail = (code: TokenCheckErrorCode, message = ERROR_MESSAGES[code]) => ({
+    status: HTTP_STATUS[code],
+    body: { ok: false as const, error: { code, message } },
+  });
+  if (!deps.config) return fail('not-configured');
+  const fileKey = params.get('fileKey') ?? '';
+  const id = params.get('id') ?? '';
+  if (!FILE_KEY.test(fileKey) || !NODE_ID.test(id)) return fail('invalid-url', '配图参数不正确。');
+  try {
+    const url = await fetchScreenImage(fileKey, id, { token: deps.config.accessToken, fetch: deps.fetch });
+    return { status: 200, body: { ok: true, url } };
+  } catch (error) {
+    if (error instanceof TokenCheckError) return fail(error.code, error.message);
+    console.error('[token-check] preview error:', error instanceof Error ? error.message : error);
+    return fail('internal');
   }
 }

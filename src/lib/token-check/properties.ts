@@ -7,6 +7,7 @@ import type {
   FigmaNode,
   FigmaNodeEntry,
   FigmaPaint,
+  FigmaTypeStyle,
   FigmaVariableAlias,
 } from './figma-api-types';
 import { lookupLegacyVariable, lookupVariable, type LibraryIndex } from './library';
@@ -94,6 +95,9 @@ function bindingFromStyle(styleId: string | undefined, ctx: PropertyContext): Bi
   return { state: 'other' };
 }
 
+/** 越大越差，用于混合文字样式取最差的那段 */
+const BINDING_RANK: Record<Binding['state'], number> = { hyperos: 0, legacy: 1, other: 2, unbound: 3 };
+
 /** 优先级：hyperos > legacy > other；都没有为 unbound */
 function resolveBinding(...candidates: (Binding | null)[]): Binding {
   const present = candidates.filter((candidate): candidate is Binding => !!candidate);
@@ -144,12 +148,41 @@ export function formatPaint(paint: FigmaPaint): string {
 }
 
 function formatTypography(node: FigmaNode): string {
-  const style = node.style ?? {};
+  return formatTypeStyle(node.style ?? {});
+}
+
+function formatTypeStyle(style: FigmaTypeStyle): string {
   const family = style.fontFamily ?? '—';
   const weight = style.fontStyle ?? (style.fontWeight !== undefined ? String(style.fontWeight) : '');
   const size = style.fontSize !== undefined ? round(style.fontSize) : '—';
   const lineHeight = style.lineHeightPx !== undefined ? round(style.lineHeightPx) : 'auto';
   return `${family}${weight ? ` ${weight}` : ''} ${size}/${lineHeight}`;
+}
+
+/* ---------- 混合文字样式 ---------- */
+
+/** 会改变文字样式的字段；只改颜色等其他字段的分段不影响文字样式的判定 */
+const TYPE_STYLE_FIELDS = ['fontFamily', 'fontStyle', 'fontWeight', 'fontSize', 'lineHeightPx', 'letterSpacing'] as const;
+
+/**
+ * 文字图层里实际用到、且改了文字样式的分段（characterStyleOverrides 引用到的 styleOverrideTable 条目）。
+ * 返回合并主样式后的完整样式，以及该分段自身有没有变量绑定。
+ */
+function typographySegments(node: FigmaNode): { style: FigmaTypeStyle; aliases: FigmaVariableAlias[] }[] {
+  const table = node.styleOverrideTable;
+  if (!table) return [];
+  const used = new Set((node.characterStyleOverrides ?? []).filter((id) => id !== 0).map(String));
+  const base = node.style ?? {};
+  const segments: { style: FigmaTypeStyle; aliases: FigmaVariableAlias[] }[] = [];
+  for (const id of used) {
+    const override = table[id];
+    if (!override) continue;
+    const changed = TYPE_STYLE_FIELDS.some((field) => override[field] !== undefined && override[field] !== base[field]);
+    if (!changed) continue;
+    const aliases = TYPOGRAPHY_VARIABLE_FIELDS.flatMap((field) => collectAliases(override.boundVariables?.[field]));
+    segments.push({ style: { ...base, ...override }, aliases });
+  }
+  return segments;
 }
 
 /* ---------- 提取 ---------- */
@@ -254,8 +287,13 @@ export function extractProperties(node: FigmaNode, ctx: PropertyContext): Bindab
   // typography
   if (isText && allows('typography')) {
     const aliases = TYPOGRAPHY_VARIABLE_FIELDS.flatMap((field) => collectAliases(bound[field]));
-    const binding = resolveBinding(bindingFromStyle(styles.text, ctx), bindingFromVariables(aliases, ctx));
-    push('typography', 'text', formatTypography(node), binding);
+    const main = resolveBinding(bindingFromStyle(styles.text, ctx), bindingFromVariables(aliases, ctx));
+    // 混合样式仍算一项，取最差的那段：任何一段改了文字样式却没绑定，整个图层就算未绑定
+    const segments = typographySegments(node);
+    const segmentBindings = segments.map((segment) => resolveBinding(bindingFromVariables(segment.aliases, ctx)));
+    const binding = [main, ...segmentBindings].reduce((worst, next) => (BINDING_RANK[next.state] > BINDING_RANK[worst.state] ? next : worst));
+    const values = [...new Set([formatTypography(node), ...segments.map((segment) => formatTypeStyle(segment.style))])];
+    push('typography', 'text', values.join(' + '), binding);
   }
 
   // radius：画板圆角模拟的是设备屏幕外形，不属于界面内容

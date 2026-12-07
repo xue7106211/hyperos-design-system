@@ -354,7 +354,7 @@ Design 页旁若存在同名 `*-code.mdx`（**故意不进 `meta.json`**），`s
 
 ## Token 绑定检查（开发中，Agent 必读）
 
-- 工具页 `/tools/token-check` + `POST /api/token-check`；规格见 [docs/superpowers/specs/2026-11-09-figma-token-check-design.md](docs/superpowers/specs/2026-11-09-figma-token-check-design.md)
+- 工具页 `/tools/token-check` + `POST /api/token-check`（检查）+ `GET /api/token-check/preview`（准确性发现的点位配图：整屏 2x 渲染，服务端缓存 1 小时，页面上按 `finding.preview` 坐标裁剪）；规格见 [docs/superpowers/specs/2026-11-09-figma-token-check-design.md](docs/superpowers/specs/2026-11-09-figma-token-check-design.md)
 - 引擎为纯函数：`src/lib/token-check/`（类型 `types.ts`；排除 `classify.ts`；属性 `properties.ts`；准确性检查注册在 `checks/index.ts`；值匹配候选 `nearest.ts`）；UI 在 `src/components/token-check/`
 - 服务端 env：`FIGMA_ACCESS_TOKEN`（必填）、`TOKEN_CHECK_KIT_FILE_KEYS`、`TOKEN_CHECK_ENABLED`；缺 Token 或设为 `false` 时 API 返回 503 `not-configured`（线上注入方式见 [docs/deployment.md](docs/deployment.md)「Token 绑定检查环境变量」）
 - Token 库快照 `tokens/figma/hyperos-design-token.snapshot.json` 由 Figma MCP 离线导出（Org 计划无 Variables REST），刷新见 `scripts/token-check/export-library-snapshot.figma.js`，提交前跑 `node scripts/token-check/verify-snapshot.mjs`；旧版 Kit 变量清单 `tokens/figma/miuix-kit-legacy-variables.json`（刷新见 `scripts/token-check/export-legacy-kit-variables.figma.js`）；两份快照与 `tokens/*.{light,dark}.json`（OS4，TokenTable 用）是不同数据，不要混用
@@ -388,7 +388,7 @@ Design 页旁若存在同名 `*-code.mdx`（**故意不进 `meta.json`**），`s
 仓库有少量纯逻辑单测，用 **Node 内置 test runner**（`node:test` + `node:assert`），**没有** `npm test` script、也没引入 Jest / Vitest。
 
 ```bash
-node --test "src/**/*.test.mjs"   # 全部（当前 40 suites / 140 tests）
+node --test "src/**/*.test.mjs"   # 全部（当前 56 suites / 187 tests）
 node --test src/lib/ai/search-docs.test.mjs   # 单个文件
 ```
 
@@ -399,7 +399,7 @@ node --test src/lib/ai/search-docs.test.mjs   # 单个文件
 | `src/lib/icon-query.test.mjs` | 图标查询、Unicode / 色彩格式化与字形预览布局计算 |
 | `src/lib/git-file-mtime.test.mjs` | 文档「更新时间」：一次 `git log` 解析出各文件最后提交时间 |
 | `src/components/easter-egg/rapid-click.test.mjs` | 彩蛋连点判定 `recordRapidClick` |
-| `src/lib/token-check/*.test.mjs`（9 个文件） | Token 绑定检查：链接解析、排除规则、属性提取、引擎、按修复归并、值匹配、复核状态、Markdown 导出、API 服务层 |
+| `src/lib/token-check/*.test.mjs`（12 个文件） | Token 绑定检查：链接解析、排除规则、属性提取、引擎、准确性检查与归并、点位配图、按修复归并、值匹配、复核状态、Markdown 导出、API 服务层 |
 
 约定：只给**不依赖 React 渲染 / Next 运行时**的纯函数写 `.test.mjs`（与被测文件同目录）。组件行为不做单测，靠 `npm run build` + 人工验收。
 

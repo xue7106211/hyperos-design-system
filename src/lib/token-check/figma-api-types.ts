@@ -14,6 +14,8 @@ export type FigmaPaint = {
   type: string; // SOLID | GRADIENT_LINEAR | GRADIENT_RADIAL | GRADIENT_ANGULAR | GRADIENT_DIAMOND | IMAGE | EMOJI | VIDEO | PATTERN
   visible?: boolean;
   opacity?: number;
+  /** 缺省为 NORMAL */
+  blendMode?: string;
   color?: FigmaColor;
   gradientStops?: { position: number; color: FigmaColor; boundVariables?: Record<string, FigmaVariableAlias> }[];
   boundVariables?: Record<string, FigmaVariableAlias | undefined>;
@@ -38,6 +40,9 @@ export type FigmaTypeStyle = {
   lineHeightPx?: number;
   lineHeightUnit?: string;
   lineHeightPercentFontSize?: number;
+  letterSpacing?: number;
+  /** 分段样式（styleOverrideTable 的值）上的变量绑定 */
+  boundVariables?: Record<string, FigmaVariableAlias | FigmaVariableAlias[] | undefined>;
 };
 
 export type FigmaOverride = { id: string; overriddenFields: string[] };
@@ -48,6 +53,12 @@ export type FigmaNode = {
   type: string;
   visible?: boolean;
   children?: FigmaNode[];
+  /** 图层不透明度，缺省为 1 */
+  opacity?: number;
+  /** PASS_THROUGH / NORMAL / MULTIPLY …；缺省按 PASS_THROUGH */
+  blendMode?: string;
+  /** 画布绝对坐标（不含旋转后的外接框修正） */
+  absoluteBoundingBox?: { x: number; y: number; width: number; height: number } | null;
   /** 自动布局中的绝对定位子级为 ABSOLUTE */
   layoutPositioning?: 'AUTO' | 'ABSOLUTE';
   fills?: FigmaPaint[];
@@ -69,6 +80,9 @@ export type FigmaNode = {
   styles?: Record<string, string>;
   style?: FigmaTypeStyle;
   characters?: string;
+  /** 每个字符对应 styleOverrideTable 的 key；0 表示用主样式 */
+  characterStyleOverrides?: number[];
+  styleOverrideTable?: Record<string, FigmaTypeStyle>;
   exportSettings?: unknown[];
   componentId?: string;
   overrides?: FigmaOverride[];

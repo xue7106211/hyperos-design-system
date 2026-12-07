@@ -106,7 +106,7 @@ export const barStates: BindingState[] = ['hyperos', 'legacy', 'other', 'unbound
 
 /**
  * 四档堆叠比例条，全页唯一的彩色区域。颜色只是辅助，旁边始终有数字，读屏读 aria-label。
- * 传 onSelect 时，未覆盖的几段可以点，用来筛选问题清单；键盘和读屏走旁边的数量按钮，这里不进 Tab 序列。
+ * 传 onSelect 时，未覆盖的几段可以点，用来筛选待绑定列表；键盘和读屏走旁边的数量按钮，这里不进 Tab 序列。
  */
 export function CoverageBar({
   stat,
@@ -146,7 +146,7 @@ export function CoverageBar({
                   type="button"
                   tabIndex={-1}
                   aria-hidden
-                  title={`${stateLabels[state]} ${stat[state]} 处，点击筛选问题清单`}
+                  title={`${stateLabels[state]} ${stat[state]} 处，点击筛选待绑定列表`}
                   className={cn('tc-seg', `tc-seg--${state}`)}
                   style={{ width: pct(stat[state]) }}
                   onClick={() => onSelect(state)}
@@ -230,14 +230,9 @@ export function nodeIdOf(nodeId: string | undefined, figmaUrl?: string) {
   return raw ? raw.replace('-', ':') : undefined;
 }
 
-/** 校样式的位置标注，如 2041:12。全页只有这里和色值用等宽字体 */
-export function NodeIdTag({ id }: { id?: string }) {
-  if (!id) return null;
-  return (
-    <span className="tc-node-id" aria-label={`节点 ${id}`}>
-      {id}
-    </span>
-  );
+/** 节点 id 对设计师没有意义，页面上不再展示；保留组件以免各处调用改动 */
+export function NodeIdTag(_props: { id?: string }) {
+  return null;
 }
 
 function shortenPath(parts: string[]) {
@@ -307,7 +302,7 @@ export function StateMark({ state }: { state: BindingState }) {
  * 悬停详情卡（Arc Hover Card）：默认只露出关键信息，处境与候选放在这里（内容见 DetailCards.tsx）。
  * 悬停 0.5 秒或键盘聚焦打开，Esc 关闭，触屏点按切换；指针可以移进卡片选中文字。
  * 触发器在折叠行按钮里时传 clickToOpen={false}，点击只负责展开。
- * 宽屏时卡片统一出现在问题清单右外侧（右侧栏区域），窄屏退回到行下方、贴列表左边缘。
+ * 宽屏时卡片统一出现在待绑定列表右外侧（右侧栏区域），窄屏退回到行下方、贴列表左边缘。
  */
 export function DetailTip({
   content,

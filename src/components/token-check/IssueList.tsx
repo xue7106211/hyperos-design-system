@@ -1,11 +1,12 @@
 'use client';
 
-import { BookmarkCheck } from 'lucide-react';
+import { BookmarkCheck, ListFilter } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Accordion } from '@/components/arc/accordion/accordion';
 import { Button } from '@/components/arc/button/button';
 import { EmptyState } from '@/components/arc/empty-state/empty-state';
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control';
+import { tokenDisplay } from '@/lib/token-check/check-labels';
 import { groupIssuesByFix, type FixGroup } from '@/lib/token-check/fix-groups';
 import { fixGain, waiverKey } from '@/lib/token-check/review-state';
 import type {
@@ -32,9 +33,6 @@ type View = 'fix' | 'layer';
 type CategoryFilter = PropertyCategory | 'all';
 type StateFilter = Exclude<BindingState, 'hyperos'> | 'all';
 
-/** 由「结论 · 先改这几处」发起：切到按修复视图、清空筛选、展开并滚到该条 */
-export type FixFocusRequest = { key: string; seq: number };
-
 /** 由结论区的比例条 / 数量发起：只看某一档 */
 export type StateFilterRequest = { state: Exclude<BindingState, 'hyperos'>; seq: number };
 
@@ -53,13 +51,11 @@ function focusFixTrigger(index: number, block: ScrollLogicalPosition, smooth: bo
 }
 
 function tokenLabelOf(issue: BindableProperty) {
-  return issue.state === 'legacy' && issue.token
-    ? `${issue.token.collection ? `${issue.token.collection} / ` : ''}${issue.token.name}`
-    : null;
+  return issue.state === 'legacy' && issue.token ? tokenDisplay(issue.token.name) : null;
 }
 
-function layerMeta(issue: { nodeId?: string; figmaUrl: string }, extra: (string | null)[] = []) {
-  return [nodeIdOf(issue.nodeId, issue.figmaUrl), ...extra];
+function layerMeta(_issue: { nodeId?: string; figmaUrl: string }, extra: (string | null)[] = []) {
+  return extra;
 }
 
 /* ---------- 按图层：同一检查目标内、同一图层的问题合并成一行 ---------- */
@@ -197,7 +193,7 @@ function FixTitle({ fix, index, total }: { fix: FixGroup; index: number; total: 
           layers={fix.issues}
           total={fix.issues.length}
           footer={[
-            fix.tokenLabel ?? '',
+            fix.tokenLabel ? tokenDisplay(fix.tokenLabel.split(' / ').pop() ?? fix.tokenLabel) : '',
             `${fix.issues.length} 处 · ${fix.nodeCount} 个图层`,
             `改完覆盖率 ${formatGain(fixGain(fix.issues.length, total))}`,
           ]}
@@ -399,12 +395,11 @@ function LayerView({ groups, filterKey }: { groups: IssueGroup[]; filterKey: str
   );
 }
 
-/* ---------- 问题清单 ---------- */
+/* ---------- 待绑定评估 ---------- */
 
 export function IssueList({
   report,
   fixes,
-  focusRequest,
   filterRequest,
   onWaive,
   waivedCount,
@@ -412,7 +407,6 @@ export function IssueList({
   report: TokenCheckReport;
   /** 全量（未筛选）的修复分组，与「结论」共用同一份 */
   fixes: FixGroup[];
-  focusRequest?: FixFocusRequest;
   filterRequest?: StateFilterRequest;
   onWaive: WaiveHandler;
   /** 已标为有意保留的处数，用于空状态文案 */
@@ -430,6 +424,8 @@ export function IssueList({
     setOpenFixState(index);
   };
   const [visibleFixes, setVisibleFixes] = useState(PAGE_SIZE);
+  // 筛选默认收起，只留一个按钮；从结论区按状态跳过来时自动展开，让人看见当前筛的是哪一档
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const byState = useMemo(
     () => report.issues.filter((i) => state === 'all' || i.state === state),
@@ -460,27 +456,12 @@ export function IssueList({
     };
   }, [report.issues, category]);
 
-  // 结论区「先改这几处」：定位到对应的修改。只处理新的请求；
-  // fixes 会因标记有意保留而变化，不能让旧请求再触发一次定位
-  const handledFocus = useRef(0);
-  useEffect(() => {
-    if (!focusRequest || focusRequest.seq === handledFocus.current) return;
-    handledFocus.current = focusRequest.seq;
-    const index = fixes.findIndex((f) => f.key === focusRequest.key);
-    if (index < 0) return;
-    setView('fix');
-    setCategory('all');
-    setState('all');
-    setVisibleFixes((v) => Math.max(v, index + 1));
-    setOpenFix(index);
-    requestAnimationFrame(() => focusFixTrigger(index, 'start', true));
-  }, [focusRequest, fixes]);
-
   // 结论区的比例条 / 数量：切到这一档，滚到清单开头
   useEffect(() => {
     if (!filterRequest) return;
     setState(filterRequest.state);
     setCategory('all');
+    setFilterOpen(true);
     setOpenFix(0);
     setVisibleFixes(PAGE_SIZE);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -530,7 +511,7 @@ export function IssueList({
 
   if (report.issues.length === 0) {
     return (
-      <Section id="tc-issues" title="问题清单">
+      <Section id="tc-issues" title="待绑定评估">
         <div className="tc-box">
           <EmptyState
             title="没有需要处理的属性"
@@ -546,33 +527,45 @@ export function IssueList({
   }
 
   const filterKey = `${category}-${state}`;
+  const activeFilters = (category !== 'all' ? 1 : 0) + (state !== 'all' ? 1 : 0);
   const layerCount = groups.reduce((s, g) => s + g.rows.length, 0);
 
   return (
     <SuggestionsContext.Provider value={report.suggestions}>
     <Section
       id="tc-issues"
-      title="问题清单"
+      title="待绑定评估"
       count={report.issues.length}
-      description={
-        view === 'fix'
-          ? '相同的值归成一条，按类别聚合，类别内按影响处数排序'
-          : '按检查目标和图层列出'
-      }
+      description="确认是否有全量绑定 Token"
       actions={
-        <SegmentedControl
-          label="问题清单的视图"
+        <span className="tc-issues-actions">
+          <Button
+            type="button"
+            variant={filterOpen || filtering ? 'secondary' : 'ghost'}
+            size="sm"
+            aria-expanded={filterOpen}
+            aria-controls="tc-issues-filters"
+            onClick={() => setFilterOpen((v) => !v)}
+          >
+            <ListFilter aria-hidden className="size-4" strokeWidth={1.5} />
+            筛选
+            {activeFilters > 0 ? <span className="tc-segment-count">{activeFilters}</span> : null}
+          </Button>
+          <SegmentedControl
+          label="待绑定评估的视图"
           value={view}
           onValueChange={(v) => setView(v as View)}
           options={[
             { value: 'fix', label: '按修复' },
             { value: 'layer', label: '按图层' },
           ]}
-        />
+          />
+        </span>
       }
     >
       <div className="tc-box">
-        <div className="tc-toolbar">
+        {filterOpen ? (
+        <div id="tc-issues-filters" className="tc-toolbar">
           <FilterControl<CategoryFilter>
             label="类别"
             value={category}
@@ -594,6 +587,7 @@ export function IssueList({
             ]}
           />
         </div>
+        ) : null}
 
         <p className="sr-only" aria-live="polite">
           {view === 'fix'

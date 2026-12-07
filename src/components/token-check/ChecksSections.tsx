@@ -1,8 +1,11 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Accordion } from '@/components/arc/accordion/accordion';
 import { EmptyState } from '@/components/arc/empty-state/empty-state';
+import { findingTitle, tokenDisplay } from '@/lib/token-check/check-labels';
+import { FindingPreview } from './FindingPreview';
+import { groupFindings, type CheckSection, type FindingGroup } from '@/lib/token-check/finding-groups';
 import { waiverKey } from '@/lib/token-check/review-state';
 import type { BindableProperty, Exclusion, TokenCheckReport } from '@/lib/token-check/types';
 import {
@@ -11,6 +14,7 @@ import {
   exclusionHints,
   exclusionLabels,
   exclusionOrder,
+  findingFieldLabel,
   formatDateTime,
   stateLabels,
   uncertainLabels,
@@ -28,60 +32,121 @@ const PAGE_SIZE = 20;
 
 export function AccuracySection({ report }: { report: TokenCheckReport }) {
   const { findings } = report;
+  const sections = useMemo(() => groupFindings(findings), [findings]);
   return (
     <Section
       id="tc-accuracy"
-      title="准确性检查"
+      title="准确性评估"
       count={findings.length}
-      description="已绑定的 Token 用得对不对。业务稿应绑定 Semantic 或 Component 层，不直接用 Reference 色板"
+      description="确认已绑定的 Token 用得对不对"
     >
-      <div className="tc-box">
       {findings.length === 0 ? (
-        <EmptyState title="没有发现问题" description="已绑定的 Token 都用在了合适的层级" />
+        <div className="tc-box">
+          <EmptyState title="没有发现问题" description="已绑定的 Token 用途正确，深色模拟下也没有明显问题" />
+        </div>
       ) : (
-        <ul className="tc-rows">
-          {findings.map((f, i) => (
-            <li key={`${f.checkId}-${f.nodeId}-${f.field}-${i}`} className="tc-row">
-              <div className="tc-node-head">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SeverityBadge severity={f.severity} />
-                    <span className="tc-meta">
-                      {checkLabel(f.checkId)} · {f.field}
-                    </span>
-                  </div>
-                  <div className="mt-2">
-                    <LayerPath path={f.path} />
-                  </div>
-                  <p className="tc-row-text">{f.message}</p>
-                  {f.current || f.suggestion ? (
-                    <dl className="tc-kv">
-                      {f.current ? (
-                        <>
-                          <dt>当前</dt>
-                          <dd>{f.current}</dd>
-                        </>
-                      ) : null}
-                      {f.suggestion ? (
-                        <>
-                          <dt>建议</dt>
-                          <dd>{f.suggestion}</dd>
-                        </>
-                      ) : null}
-                    </dl>
-                  ) : null}
-                </div>
-                <span className="flex shrink-0 items-center gap-2">
-                  <NodeIdTag id={nodeIdOf(f.nodeId, f.figmaUrl)} />
-                  <FigmaLink href={f.figmaUrl} label={f.nodeName} />
-                </span>
-              </div>
-            </li>
+        <div className="tc-check-sections">
+          {sections.map((section) => (
+            <CheckBlock key={section.checkId} section={section} />
           ))}
-        </ul>
+        </div>
       )}
-      </div>
     </Section>
+  );
+}
+
+/** 一类检查：标题行 + 按「同一问题」归并后的折叠列表，默认全部收起 */
+function CheckBlock({ section }: { section: CheckSection }) {
+  const [open, setOpen] = useState(-1);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const shown = section.groups.slice(0, visible);
+  const remaining = section.groups.length - shown.length;
+  return (
+    <div className="tc-box">
+      <div className="tc-check-head">
+        <h3 className="tc-check-title">{checkLabel(section.checkId)}</h3>
+        <span className="tc-fix-count">
+          <b>{section.total}</b> 处 · {section.groups.length} 类
+        </span>
+      </div>
+      <Accordion
+        className="tc-fixes"
+        value={open}
+        onValueChange={setOpen}
+        items={shown.map((group, index) => ({
+          id: group.key,
+          title: (
+            <span className="tc-finding-title">
+              <span className="tc-finding-message">{findingTitle(group.message)}</span>
+            </span>
+          ),
+          meta: (
+            <span className="tc-fix-meta">
+              <SeverityBadge severity={group.severity} />
+              <span className="tc-fix-count">
+                <b>{group.findings.length}</b> 处
+              </span>
+            </span>
+          ),
+          content: <FindingGroupBody group={group} active={open === index} />,
+        }))}
+      />
+      {remaining > 0 ? (
+        <div className="tc-more">
+          <button type="button" className="tc-fine-more" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
+            再显示 {Math.min(PAGE_SIZE, remaining)} 类（剩余 {remaining} 类）
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FindingGroupBody({ group, active }: { group: FindingGroup; active: boolean }) {
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const shown = group.findings.slice(0, visible);
+  const remaining = group.findings.length - shown.length;
+  return (
+    <div className="tc-fix-layers">
+      <p className="tc-finding-detail">{group.message}</p>
+      <dl className="tc-kv tc-finding-kv">
+        <dt>字段</dt>
+        <dd>{findingFieldLabel(group.field)}</dd>
+        {group.current ? (
+          <>
+            <dt>当前</dt>
+            <dd>{tokenDisplay(group.current)}</dd>
+          </>
+        ) : null}
+        {group.suggestion ? (
+          <>
+            <dt>建议</dt>
+            <dd>{tokenDisplay(group.suggestion)}</dd>
+          </>
+        ) : null}
+      </dl>
+      {group.confidence < 1 ? <p className="tc-finding-note">按图层名和位置推断，请人工确认</p> : null}
+      <ul>
+        {shown.map((f, i) => (
+          <li key={`${f.nodeId}-${f.field}-${i}`} className="tc-fix-layer tc-finding-layer">
+            {f.preview ? (
+              <span className="tc-finding-thumb">
+                <FindingPreview preview={f.preview} label={f.nodeName} active={active} />
+              </span>
+            ) : null}
+            <span className="min-w-0 flex-1">
+              <LayerPath path={f.path} />
+              {f.message !== group.message ? <span className="tc-finding-note">{f.message}</span> : null}
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <NodeIdTag id={nodeIdOf(f.nodeId, f.figmaUrl)} />
+              <FigmaLink href={f.figmaUrl} label={f.nodeName} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <MoreLink remaining={remaining} onClick={() => setVisible((v) => v + PAGE_SIZE)} />
+    </div>
   );
 }
 
@@ -213,8 +278,8 @@ export function Appendix({
         类属性；阴影等效果不在 Design Token 范围内，不统计。
       </p>
       <p>
-        对照 {report.library.fileName}，{formatDateTime(report.library.exportedAt)} 导出的快照。本次准确性检查运行了
-        {checksRun.length > 0 ? checksRun.map(checkLabel).join('、') : '：无'}；作用域、取值匹配和语义检查会在后续版本提供。
+        对照 {report.library.fileName}，{formatDateTime(report.library.exportedAt)} 导出的快照。本次准确性评估运行了
+        {checksRun.length > 0 ? checksRun.map(checkLabel).join('、') : '：无'}。深色模拟把绑定了 HyperOS 变量的颜色换成 Dark 值、写死的颜色保持不变后重新叠色；颜色来自图片、样式、旧版或第三方变量时不下结论。标注「请人工确认」的发现是按图层名和位置推断的。
       </p>
 
       <p>
@@ -239,7 +304,7 @@ export function Appendix({
 
       <div id="tc-waived">
         {waived.length === 0 ? (
-          <p>没有标为有意保留的值。在问题清单的「按修复」视图里展开一条，可以把整组标为有意保留。</p>
+          <p>没有标为有意保留的值。在待绑定列表的「按修复」视图里展开一条，可以把整组标为有意保留。</p>
         ) : (
           <>
             <p>

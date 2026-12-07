@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import './__fixtures__/setup.mjs';
 
-const { buildFigmaUrl, isFigmaUrlError, parseFigmaUrl } = await import('./figma-url.ts');
+const { buildFigmaUrl, fileNameOf, isFigmaUrlError, parseFigmaUrl } = await import('./figma-url.ts');
 
 describe('parseFigmaUrl', () => {
   it('parses /design/ links and converts node-id dashes', () => {
@@ -63,7 +63,21 @@ describe('parseFigmaUrl', () => {
 
 describe('buildFigmaUrl', () => {
   it('turns : into - in node-id', () => {
-    assert.equal(buildFigmaUrl('FILE', '1:2'), 'https://www.figma.com/design/FILE/?node-id=1-2');
-    assert.equal(buildFigmaUrl('FILE', 'I1:2;3:4'), 'https://www.figma.com/design/FILE/?node-id=I1-2%3B3-4');
+    assert.equal(buildFigmaUrl('FILE', '1:2'), 'https://www.figma.com/design/FILE?node-id=1-2');
+    assert.equal(buildFigmaUrl('FILE', 'I1:2;3:4'), 'https://www.figma.com/design/FILE?node-id=I1-2%3B3-4');
+  });
+
+  it('keeps the file name and never emits an empty name segment', () => {
+    assert.equal(buildFigmaUrl('FILE', '1:2', 'Name'), 'https://www.figma.com/design/FILE/Name?node-id=1-2');
+    assert.ok(!buildFigmaUrl('FILE', '1:2').includes('/?'));
+  });
+});
+
+describe('fileNameOf', () => {
+  it('reads the name segment, including branch links', () => {
+    assert.equal(fileNameOf('https://www.figma.com/design/K/首页?node-id=1-2'), encodeURI('首页'));
+    assert.equal(fileNameOf('https://www.figma.com/design/M/branch/B/Name?node-id=1-2'), 'Name');
+    assert.equal(fileNameOf('https://www.figma.com/design/K?node-id=1-2'), undefined);
+    assert.equal(fileNameOf('not a url'), undefined);
   });
 });

@@ -75,7 +75,7 @@ describe('exclusions', () => {
   it('summarizes exclusions by reason', () => {
     assert.deepEqual(report.exclusionSummary, {
       'miuix-instance': { count: 1, nodeCount: 3 },
-      illustration: { count: 4, nodeCount: 6 },
+      illustration: { count: 8, nodeCount: 10 }, // 含「图文混排」里 4 个单独的路径矢量
       annotation: { count: 3, nodeCount: 3 },
       hidden: { count: 1, nodeCount: 2 },
     });
@@ -181,7 +181,7 @@ describe('properties and bindings', () => {
   });
 
   it('builds figma links with dashes', () => {
-    assert.equal(find('1:4', 'fills[0]').figmaUrl, `https://www.figma.com/design/${FILE}/?node-id=1-4`);
+    assert.equal(find('1:4', 'fills[0]').figmaUrl, `https://www.figma.com/design/${FILE}/x?node-id=1-4`);
   });
 });
 
@@ -213,7 +213,15 @@ describe('coverage', () => {
     assert.equal(report.library.fileName, snapshot.source.fileName);
     assert.equal(report.targets[0].nodeType, 'SECTION');
     assert.equal(report.targets[0].coverage.total, 16);
-    assert.deepEqual(report.checksRun, ['reference-tier']);
+    assert.deepEqual(report.checksRun, [
+      'dark-mode',
+      'color-role',
+      'color-override',
+      'reference-tier',
+      'spacing-role',
+      'radius-fit',
+      'type-scale',
+    ]);
   });
 
   it('dedupes overlapping targets in the overall coverage', async () => {

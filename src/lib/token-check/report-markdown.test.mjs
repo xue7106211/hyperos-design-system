@@ -19,7 +19,7 @@ const md = reportToMarkdown(report);
 
 describe('reportToMarkdown', () => {
   it('contains the required sections in Chinese', () => {
-    for (const heading of ['# Figma Token 绑定检查报告', '## 总览', '## 分类覆盖率', '## 排除统计', '## 问题清单（11）', '## 准确性发现（1）', '## 需要人工确认']) {
+    for (const heading of ['# Figma Token 绑定检查报告', '## 总览', '## 分类覆盖率', '## 排除统计', '## 待绑定评估（11）', '## 准确性发现（1）', '## 需要人工确认']) {
       assert.ok(md.includes(heading), heading);
     }
   });
@@ -31,16 +31,16 @@ describe('reportToMarkdown', () => {
   });
 
   it('links each issue and finding to Figma', () => {
-    assert.ok(md.includes(`](https://www.figma.com/design/${FILE}/?node-id=1-17)`), '分割线');
-    assert.ok(md.includes(`](https://www.figma.com/design/${FILE}/?node-id=I3-9%3B10-2)`), '实例覆写');
+    assert.ok(md.includes(`](https://www.figma.com/design/${FILE}/x?node-id=1-17)`), '分割线');
+    assert.ok(md.includes(`](https://www.figma.com/design/${FILE}/x?node-id=I3-9%3B10-2)`), '实例覆写');
     assert.ok(md.includes('（实例覆写）'));
-    assert.match(md, /reference-tier .*brand\/miuix_sys_color_primary/);
+    assert.match(md, /Reference 层直用 .*\| miuix_sys_color_primary、miuix_sys_color_link \|/);
     assert.ok(md.includes(`[首页 Section](${target.url})`));
   });
 
   it('includes exclusion counts', () => {
     assert.match(md, /\| MIUIX 组件实例 \| 1 \| 3 \|/);
-    assert.match(md, /\| 插图 \/ 矢量 \/ 图片 \| 4 \| 6 \|/);
+    assert.match(md, /\| 插图 \/ 矢量 \/ 图片 \| 8 \| 10 \|/);
   });
 
   it('escapes table pipes in layer names', async () => {

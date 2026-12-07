@@ -1,3 +1,4 @@
+import { CHECK_LABELS, checkLabelOf, findingFieldLabel } from '@/lib/token-check/check-labels';
 import type {
   BindingState,
   ExclusionReason,
@@ -81,16 +82,13 @@ export const severityLabels: Record<FindingSeverity, string> = {
   info: '提示',
 };
 
-export const checkLabels: Record<string, string> = {
-  'reference-tier': '层级检查',
-  scope: '作用域检查',
-  'value-match': '取值匹配',
-  semantic: '语义检查',
-};
+export const checkLabels: Record<string, string> = CHECK_LABELS;
 
 export function checkLabel(id: string) {
-  return checkLabels[id] ?? id;
+  return checkLabelOf(id);
 }
+
+export { findingFieldLabel };
 
 export const errorMessages: Record<TokenCheckErrorCode, string> = {
   'invalid-url': '链接无法识别。请使用 figma.com/design 或 figma.com/file 开头的链接。',

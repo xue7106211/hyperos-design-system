@@ -1,6 +1,7 @@
 /**
  * 把检查报告导出为中文 Markdown。
  */
+import { checkLabelOf, findingFieldLabel, tokenDisplay } from './check-labels';
 import type {
   BindableProperty,
   BindingState,
@@ -89,7 +90,7 @@ export function reportToMarkdown(
   push('# Figma Token 绑定检查报告', '');
   push(`- 生成时间：${formatDate(report.generatedAt)}`);
   push(`- Token 库：${report.library.fileName}（快照导出于 ${formatDate(report.library.exportedAt)}）`);
-  push(`- 准确性检查：${report.checksRun.length ? report.checksRun.join('、') : '无'}`, '');
+  push(`- 准确性评估：${report.checksRun.length ? report.checksRun.map(checkLabelOf).join('、') : '无'}`, '');
 
   if (report.warnings.length) {
     push('> **提示**', ...report.warnings.map((warning) => `> - ${warning}`), '');
@@ -143,13 +144,13 @@ export function reportToMarkdown(
   }
 
   // 问题清单
-  push(`## 问题清单（${report.issues.length}）`, '');
+  push(`## 待绑定评估（${report.issues.length}）`, '');
   if (report.issues.length) {
     push('| 图层 | 类别 | 字段 | 状态 | 当前值 |', '| --- | --- | --- | --- | --- |');
     for (const issue of report.issues) {
       const suffix = issue.fromInstanceOverride ? '（实例覆写）' : '';
       push(
-        `| ${link(cell(issue.path.join(' / ')), issue.figmaUrl)} | ${CATEGORY_LABELS[issue.category]}${suffix} | \`${cell(issue.field)}\` | ${STATE_LABELS[issue.state]} | ${cell(issue.value)}${issue.state === 'legacy' && issue.token ? `（${cell(`${issue.token.collection} / ${issue.token.name}`)}）` : ''} |`,
+        `| ${link(cell(issue.path.join(' / ')), issue.figmaUrl)} | ${CATEGORY_LABELS[issue.category]}${suffix} | \`${cell(issue.field)}\` | ${STATE_LABELS[issue.state]} | ${cell(issue.value)}${issue.state === 'legacy' && issue.token ? `（${cell(tokenDisplay(issue.token.name))}）` : ''} |`,
       );
     }
   } else {
@@ -174,7 +175,7 @@ export function reportToMarkdown(
     push('| 图层 | 级别 | 检查 | 字段 | 说明 | 当前 Token | 建议 |', '| --- | --- | --- | --- | --- | --- | --- |');
     for (const finding of report.findings) {
       push(
-        `| ${link(cell(finding.path.join(' / ')), finding.figmaUrl)} | ${SEVERITY_LABELS[finding.severity]} | ${finding.checkId} | \`${cell(finding.field)}\` | ${cell(finding.message)} | ${cell(finding.current)} | ${cell(finding.suggestion)} |`,
+        `| ${link(cell(finding.path.join(' / ')), finding.figmaUrl)} | ${SEVERITY_LABELS[finding.severity]} | ${checkLabelOf(finding.checkId)} | ${cell(findingFieldLabel(finding.field))} | ${cell(finding.message)} | ${cell(finding.current && tokenDisplay(finding.current))} | ${cell(finding.suggestion && tokenDisplay(finding.suggestion))} |`,
       );
     }
   } else {

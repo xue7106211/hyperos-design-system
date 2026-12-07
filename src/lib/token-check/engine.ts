@@ -6,10 +6,11 @@ import { ACCURACY_CHECKS, type AccuracyCheck } from './checks/index';
 import { classifyNode, countNodes, isVisible, type StatsCache } from './classify';
 import { TokenCheckError } from './errors';
 import type { FigmaNode, FigmaNodeEntry, FigmaNodesResponse } from './figma-api-types';
-import { buildFigmaUrl } from './figma-url';
+import { buildFigmaUrl, fileNameOf } from './figma-url';
 import { createLibraryIndex, type LibraryIndex } from './library';
 import { suggestForIssues } from './nearest';
 import { createNodeIndex } from './node-index';
+import { previewFor } from './preview';
 import { extractProperties } from './properties';
 import type {
   BindableProperty,
@@ -122,7 +123,8 @@ function analyzeTarget(
 ): TargetResult {
   const result: TargetResult = { props: [], exclusions: [], uncertain: [] };
   const statsCache: StatsCache = new WeakMap();
-  const urlOf = (id: string) => buildFigmaUrl(target.fileKey, id);
+  const fileName = fileNameOf(target.url);
+  const urlOf = (id: string) => buildFigmaUrl(target.fileKey, id, fileName);
   const propertyContext = (
     node: FigmaNode,
     path: string[],
@@ -246,7 +248,10 @@ export async function runTokenCheck(input: RunTokenCheckInput): Promise<TokenChe
     const ctx = { target, library, nodes: createNodeIndex(entry.document) };
     for (const check of checks) {
       for (const finding of await check.run(result.props, ctx)) {
-        allFindings.push({ fileKey: target.fileKey, item: { ...finding, targetIndex: i } });
+        const preview = previewFor(finding.nodeId, entry.document.id, ctx.nodes, target.fileKey);
+        const item: Finding = { ...finding, targetIndex: i };
+        if (preview) item.preview = preview;
+        allFindings.push({ fileKey: target.fileKey, item });
       }
     }
     result.props.forEach((prop) => allProps.push({ fileKey: target.fileKey, prop: { ...prop, targetIndex: i } }));

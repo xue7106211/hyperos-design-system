@@ -4,7 +4,13 @@
 import type { LibraryIndex } from '../library';
 import type { NodeIndex } from '../node-index';
 import type { BindableProperty, CheckTarget, Finding } from '../types';
+import { colorOverrideCheck } from './color-override';
+import { colorRoleCheck } from './color-role';
+import { darkModeCheck } from './dark-mode';
+import { radiusFitCheck } from './radius-fit';
 import { referenceTierCheck } from './reference-tier';
+import { spacingRoleCheck } from './spacing-role';
+import { typeScaleCheck } from './type-scale';
 
 export type CheckContext = {
   target: CheckTarget;
@@ -17,4 +23,12 @@ export type AccuracyCheck = {
   run(props: BindableProperty[], ctx: CheckContext): Finding[] | Promise<Finding[]>;
 };
 
-export const ACCURACY_CHECKS: AccuracyCheck[] = [referenceTierCheck];
+export const ACCURACY_CHECKS: AccuracyCheck[] = [
+  darkModeCheck,
+  colorRoleCheck,
+  colorOverrideCheck,
+  referenceTierCheck,
+  spacingRoleCheck,
+  radiusFitCheck,
+  typeScaleCheck,
+];

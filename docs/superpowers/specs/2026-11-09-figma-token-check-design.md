@@ -10,7 +10,7 @@
 - **覆盖率**：可绑定属性中，绑定到 HyperOS Design Token 库的比例，按类别拆分。
 - **问题清单**：未绑定或绑定到非 HyperOS 库的属性，每条带图层路径、当前值和 Figma 跳转链接。默认「按修复」视图：同一类别、同一状态、同一取值归成一条（`src/lib/token-check/fix-groups.ts`），按影响面排序；「按图层」视图按检查目标和图层列出。
 - **报告布局**：结论（覆盖率、四档数量、先改这几处）→ 问题清单 → 准确性检查 → 分布（按类别 / 按目标）→ 校对说明（统计口径、排除、待确认）；宽屏右侧页边栏放覆盖率小计、目录和导出。检查前页面只有输入框，出报告后输入收成一行。
-- **准确性**（插件式）：第一期只有确定性的层级检查；作用域、值匹配、语义检查后续接入同一接口。
+- **准确性**（插件式）：深色模拟、颜色用途、透明度与混合模式、Reference 层直用、间距用途、圆角匹配、字号行高档位（见第 7 节）；作用域、语义检查后续接入同一接口。
 - 支持导出 Markdown。
 
 不做：写回 Figma、自动替换。
@@ -97,7 +97,7 @@
 
 效果（阴影、模糊）不属于 Design Token 范围，不作为可绑定属性统计。
 
-值为 0 的间距和圆角不计入。混合文字样式（`styleOverrideTable`）第一期按节点主样式计。
+值为 0 的间距和圆角不计入。混合文字样式（`styleOverrideTable`）仍算一项：主样式和每个改了文字样式的分段里，取绑定状态最差的那个；取值把各段样式用「 + 」连起来。
 
 绑定状态分四档，优先级 `hyperos > legacy > other > unbound`：
 
@@ -121,9 +121,21 @@ type AccuracyCheck = {
 };
 ```
 
-`CheckContext` 提供快照索引、节点索引（父链、兄弟、文字内容）。检查器注册在 `src/lib/token-check/checks/index.ts`。
+`CheckContext` 提供快照索引、节点索引（父链、兄弟、文字内容、原始节点、画布坐标、所在屏幕）。检查器注册在 `src/lib/token-check/checks/index.ts`，只检查已绑定 HyperOS Token 的属性（深色模拟例外，写死的颜色也参与叠色）。Token 用途从库的分组和命名读出（`token-roles.ts`），画面叠色在 `appearance.ts`。
 
-第一期：`reference-tier`，severity `warning`，对 `token.tier === 'reference'` 的属性提示“业务稿应绑定 Semantic 或 Component 层 Token”。若快照中有 Semantic Token 的 `aliasOf` 指向该 Reference Token，给出 `suggestion`。
+| 检查 | 规则 | 级别 |
+|------|------|------|
+| `dark-mode` 深色模拟 | HyperOS 变量换成 Dark 值、写死的颜色不变，按绘制顺序叠出文字背后的颜色。① 亮色达标、深色对比度不够（正文 4.5:1，≥18 号字 3:1）；低于 1.5:1 为 error。② 背后变暗但表面仍是浅色。③ 亮色下能和背景区分、深色下几乎同色且无描边（info）。图片、样式、旧版或第三方变量、背后什么都没画时不下结论 | error / warning / info |
+| `color-role` 颜色用途 | 不因值相同借用别的语义 Token：文字只用 text；描边只用 stroke；填充可以用 text（HyperOS 把图标和图形元素视为字体图标），面状图层不用 stroke（最短边 ≤2px 的线状图层除外）。Bg 用于承载层（弹窗、浮窗、抽屉、菜单、页面），Fill 用于实体表面（按钮、开关、多选、信息提示），按图层名和页面级位置推断。Component Token 用在看不出是该组件的图层上（info） | warning / info |
+| `color-override` 透明度与混合模式 | 已绑定颜色的图层又设了不透明度或非常规混合模式；该层 paint 的画面透明度低于 Token 自带透明度（Figma 会把变量透明度写进 paint.opacity，相等时不报），或设了混合模式 | warning |
+| `reference-tier` Reference 层直用 | 深浅色取值相同的 Reference 颜色可以直接用，只有背后颜色在深色下会变时提示（info）；深浅色取值不同的 Reference 颜色、Reference 数值照常提示 | warning / info |
+| `spacing-role` 间距用途 | itemSpacing 用 gap，且横向 / 纵向与布局方向一致；paddingLeft/Right 用 padding/horizontal，paddingTop/Bottom 用 padding/vertical；margin 只用于页面级容器（屏幕或接近屏幕宽度的直接子级）的左右两侧；safe_area/bottom 只用于贴底容器的 paddingBottom | warning / info |
+| `radius-fit` 圆角匹配 | 实际圆角 = min(圆角, 短边/2)。内层圆角大于包住它的外层；浮层圆角用在短边 <200 的元素上；超过短边一半却没用 radius_full | warning / info |
+| `type-scale` 字号行高档位 | 字号或行高单独绑变量（未套文字样式）时，按 HyperOS 文字样式的「字号 → 行高」对照表检查 | warning |
+
+置信度低于 1 的发现是按图层名或位置推断的，报告里标「请人工确认」。
+
+**点位配图**：引擎给每条发现记下 `preview`（所在屏幕 id、屏幕尺寸、图层相对屏幕的外接框，见 `preview.ts`）。屏幕取图层祖先里最外层的 Frame，找不到时用检查目标本身。页面上展开某条归并后的发现时，才调用 `GET /api/token-check/preview?fileKey=&id=` 把屏幕渲染成 2x PNG；同一屏只渲染一次，服务端缓存 1 小时，失败不缓存。缩略图按坐标裁出图层四周 60px 并画红框，点开看整屏大图并滚到图层位置。Figma 返回的图片地址是临时的，所以不写进导出的 Markdown。实测（日历 OS5，392×2160 长屏）：整屏渲染约 6.6 秒，实例内部图层（`I…;…`）坐标可直接换算。
 
 后续语义检查（L4）的输入是该属性 + 节点上下文 + Ref 指南条目，输出 `Finding` 带 `confidence`；只依据 Ref 指南判断。
 

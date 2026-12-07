@@ -10,7 +10,7 @@
       "key": "refBlue50", "id": "VariableID:100:1", "name": "color/blue/miuix_ref_blue_50",
       "collection": "Reference Token", "tier": "reference", "type": "COLOR", "scopes": ["ALL_SCOPES"],
       "description": "", "hiddenFromPublishing": false,
-      "aliasOf": { "Light": null, "Dark": null }, "resolved": { "Light": "#3482FF", "Dark": "#3482FF" }
+      "aliasOf": { "Light": null, "Dark": null }, "resolved": { "Light": "#3482FF", "Dark": "#277AF7" }
     },
     {
       "key": "refGray10", "id": "VariableID:100:2", "name": "color/gray/miuix_ref_gray_10",
