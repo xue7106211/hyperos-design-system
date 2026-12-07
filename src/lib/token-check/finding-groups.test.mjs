@@ -34,6 +34,26 @@ describe('groupFindings', () => {
     assert.deepEqual(sections[1].groups.map((g) => g.findings.length), [2, 1]);
   });
 
+  it('merges the same UI repeated across component instances', () => {
+    const cell = (id) => f('reference-tier', id, { nodeName: '选中', path: ['手机端', '内容', '周', '日', '选中'], current: 'space_10' });
+    const [section] = groupFindings([
+      cell('I1:1;9:1'),
+      cell('I1:2;9:2'),
+      cell('I1:3;9:1'),
+      f('reference-tier', 'x', { nodeName: '选中', path: ['手机端', '标题', '选中'], current: 'space_10' }),
+    ]);
+    assert.equal(section.total, 4);
+    assert.equal(section.uiTotal, 2);
+    const [group] = section.groups;
+    assert.deepEqual(group.ui.map((ui) => ui.findings.length), [3, 1]);
+    assert.equal(group.ui[0].representative.nodeId, 'I1:1;9:1');
+  });
+
+  it('keeps the same path in different targets apart', () => {
+    const [section] = groupFindings([f('reference-tier', 'a', { targetIndex: 0 }), f('reference-tier', 'b', { targetIndex: 1, path: ['root', 'a'] })]);
+    assert.equal(section.uiTotal, 2);
+  });
+
   it('treats fills[0] and fills[1] as the same field', () => {
     const [section] = groupFindings([f('color-role', 'a', { field: 'fills[0]' }), f('color-role', 'b', { field: 'fills[1]' })]);
     assert.equal(section.groups.length, 1);

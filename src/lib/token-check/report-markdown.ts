@@ -2,6 +2,7 @@
  * 把检查报告导出为中文 Markdown。
  */
 import { checkLabelOf, findingFieldLabel, tokenDisplay } from './check-labels';
+import { groupFindings } from './finding-groups';
 import type {
   BindableProperty,
   BindingState,
@@ -173,10 +174,17 @@ export function reportToMarkdown(
   push(`## 准确性发现（${report.findings.length}）`, '');
   if (report.findings.length) {
     push('| 图层 | 级别 | 检查 | 字段 | 说明 | 当前 Token | 建议 |', '| --- | --- | --- | --- | --- | --- | --- |');
-    for (const finding of report.findings) {
-      push(
-        `| ${link(cell(finding.path.join(' / ')), finding.figmaUrl)} | ${SEVERITY_LABELS[finding.severity]} | ${checkLabelOf(finding.checkId)} | ${cell(findingFieldLabel(finding.field))} | ${cell(finding.message)} | ${cell(finding.current && tokenDisplay(finding.current))} | ${cell(finding.suggestion && tokenDisplay(finding.suggestion))} |`,
-      );
+    // 同类 UI（同一问题、名字路径相同的多个实例）只列一行，注明处数
+    for (const section of groupFindings(report.findings)) {
+      for (const group of section.groups) {
+        for (const ui of group.ui) {
+          const finding = ui.representative;
+          const layer = ui.findings.length > 1 ? `${finding.path.join(' / ')}（同类 UI 共 ${ui.findings.length} 处）` : finding.path.join(' / ');
+          push(
+        `| ${link(cell(layer), finding.figmaUrl)} | ${SEVERITY_LABELS[finding.severity]} | ${checkLabelOf(finding.checkId)} | ${cell(findingFieldLabel(finding.field))} | ${cell(finding.message)} | ${cell(finding.current && tokenDisplay(finding.current))} | ${cell(finding.suggestion && tokenDisplay(finding.suggestion))} |`,
+          );
+        }
+      }
     }
   } else {
     push('没有发现准确性问题。');

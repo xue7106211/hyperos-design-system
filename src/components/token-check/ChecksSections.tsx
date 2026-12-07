@@ -5,9 +5,9 @@ import { Accordion } from '@/components/arc/accordion/accordion';
 import { EmptyState } from '@/components/arc/empty-state/empty-state';
 import { findingTitle, tokenDisplay } from '@/lib/token-check/check-labels';
 import { FindingPreview } from './FindingPreview';
-import { groupFindings, type CheckSection, type FindingGroup } from '@/lib/token-check/finding-groups';
+import { groupFindings, type CheckSection, type FindingGroup, type SameUi } from '@/lib/token-check/finding-groups';
 import { waiverKey } from '@/lib/token-check/review-state';
-import type { BindableProperty, Exclusion, TokenCheckReport } from '@/lib/token-check/types';
+import type { BindableProperty, Exclusion, Finding, TokenCheckReport } from '@/lib/token-check/types';
 import {
   categoryLabels,
   checkLabel,
@@ -66,7 +66,7 @@ function CheckBlock({ section }: { section: CheckSection }) {
       <div className="tc-check-head">
         <h3 className="tc-check-title">{checkLabel(section.checkId)}</h3>
         <span className="tc-fix-count">
-          <b>{section.total}</b> 处 · {section.groups.length} 类
+          <b>{section.uiTotal}</b> 处 · {section.groups.length} 类
         </span>
       </div>
       <Accordion
@@ -83,8 +83,8 @@ function CheckBlock({ section }: { section: CheckSection }) {
           meta: (
             <span className="tc-fix-meta">
               <SeverityBadge severity={group.severity} />
-              <span className="tc-fix-count">
-                <b>{group.findings.length}</b> 处
+              <span className="tc-fix-count" title={group.findings.length > group.ui.length ? `共 ${group.findings.length} 个图层` : undefined}>
+                <b>{group.ui.length}</b> 处
               </span>
             </span>
           ),
@@ -104,8 +104,8 @@ function CheckBlock({ section }: { section: CheckSection }) {
 
 function FindingGroupBody({ group, active }: { group: FindingGroup; active: boolean }) {
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const shown = group.findings.slice(0, visible);
-  const remaining = group.findings.length - shown.length;
+  const shown = group.ui.slice(0, visible);
+  const remaining = group.ui.length - shown.length;
   return (
     <div className="tc-fix-layers">
       <p className="tc-finding-detail">{group.message}</p>
@@ -127,26 +127,60 @@ function FindingGroupBody({ group, active }: { group: FindingGroup; active: bool
       </dl>
       {group.confidence < 1 ? <p className="tc-finding-note">按图层名和位置推断，请人工确认</p> : null}
       <ul>
-        {shown.map((f, i) => (
-          <li key={`${f.nodeId}-${f.field}-${i}`} className="tc-fix-layer tc-finding-layer">
-            {f.preview ? (
-              <span className="tc-finding-thumb">
-                <FindingPreview preview={f.preview} label={f.nodeName} active={active} />
-              </span>
-            ) : null}
-            <span className="min-w-0 flex-1">
-              <LayerPath path={f.path} />
-              {f.message !== group.message ? <span className="tc-finding-note">{f.message}</span> : null}
-            </span>
-            <span className="flex shrink-0 items-center gap-2">
-              <NodeIdTag id={nodeIdOf(f.nodeId, f.figmaUrl)} />
-              <FigmaLink href={f.figmaUrl} label={f.nodeName} />
-            </span>
-          </li>
+        {shown.map((ui) => (
+          <SameUiRow key={ui.key} ui={ui} groupMessage={group.message} active={active} />
         ))}
       </ul>
       <MoreLink remaining={remaining} onClick={() => setVisible((v) => v + PAGE_SIZE)} />
     </div>
+  );
+}
+
+/** 同类 UI 只列代表的一处；其余实例默认收起，需要时展开逐个跳转 */
+function SameUiRow({ ui, groupMessage, active }: { ui: SameUi; groupMessage: string; active: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const f = ui.representative;
+  const others = ui.findings.length - 1;
+  return (
+    <li className="tc-fix-layer tc-finding-layer">
+      {f.preview ? (
+        <span className="tc-finding-thumb">
+          <FindingPreview preview={f.preview} label={f.nodeName} active={active} />
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1">
+        <LayerPath path={f.path} />
+        {f.message !== groupMessage ? <span className="tc-finding-note">{f.message}</span> : null}
+        {others > 0 ? (
+          <span className="tc-finding-note">
+            同类 UI 共 {ui.findings.length} 处，通常改组件或其中一处即可。{' '}
+            <button type="button" className="tc-fine-link" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+              {expanded ? '收起' : `查看其余 ${others} 处`}
+            </button>
+          </span>
+        ) : null}
+        {expanded ? (
+          <span className="tc-same-ui-list">
+            {ui.findings.slice(1).map((other: Finding, i) => (
+              <a
+                key={`${other.nodeId}-${i}`}
+                href={other.figmaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tc-fine-link"
+                aria-label={`在 Figma 中打开第 ${i + 2} 处「${other.nodeName}」（新窗口）`}
+              >
+                第 {i + 2} 处
+              </a>
+            ))}
+          </span>
+        ) : null}
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <NodeIdTag id={nodeIdOf(f.nodeId, f.figmaUrl)} />
+        <FigmaLink href={f.figmaUrl} label={f.nodeName} />
+      </span>
+    </li>
   );
 }
 
