@@ -41,7 +41,7 @@ export default async function TokenCheckPage({ searchParams }: PageProps<'/tools
         </p>
         <h1 className="tc-title">Token 绑定检查</h1>
         <p className="tc-lede">
-          设计稿里的每个颜色、字号、圆角和间距，都应该能追溯到 HyperOS Design Token。贴入 Figma 链接，找出还没有出处的值
+          设计稿里的每个颜色、字号、圆角和间距，都应该绑定 HyperOS Design Token，并且用对。检查会找出没绑定和用错的地方，并标出位置
         </p>
       </header>
       {demoReport ? (

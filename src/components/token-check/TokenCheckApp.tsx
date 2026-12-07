@@ -235,11 +235,14 @@ export function TokenCheckApp({
       </div>
 
       {state.status === 'idle' || (state.status === 'done' && editing) ? (
-        <ul className="tc-scope" aria-label="检查范围">
-          <li>统计颜色、文字样式、圆角、间距是否绑定了 HyperOS Design Token</li>
-          <li>自动排除 MIUIX 组件实例、插图与矢量、标注和交互说明</li>
-          <li>列出每一处没绑定的值，以及在 Figma 里的位置</li>
-        </ul>
+        <dl className="tc-scope" aria-label="检查范围">
+          <dt>检查</dt>
+          <dd>颜色、文字样式、圆角、间距是否绑定 HyperOS Token，以及用得对不对</dd>
+          <dt>忽略</dt>
+          <dd>画板外的标题和说明、MIUIX 组件实例、插图与矢量、标注</dd>
+          <dt>结果</dt>
+          <dd>每处问题都附局部截图，并能跳转到 Figma 里的位置</dd>
+        </dl>
       ) : null}
 
       {loading ? (

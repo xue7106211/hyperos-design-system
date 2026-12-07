@@ -139,16 +139,21 @@ h1.tc-title {
 /* 检查范围：输入框下方三行安静的说明 */
 .tc-scope {
   display: grid;
-  gap: 0.5rem;
-  padding-left: 1rem;
-  list-style: disc;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
   font-size: 0.875rem;
   line-height: 1.25rem;
   color: var(--color-fd-muted-foreground);
 }
 
-.tc-scope ::marker {
-  color: var(--tc-line-strong);
+.tc-scope dt {
+  color: var(--color-fd-foreground);
+  font-weight: 500;
+}
+
+.tc-scope dd {
+  margin: 0;
 }
 
 /* 出报告后的输入行 */

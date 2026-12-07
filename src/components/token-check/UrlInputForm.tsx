@@ -6,12 +6,9 @@ import { Textarea } from '@/components/arc/textarea/textarea';
 import { cn } from '@/lib/cn';
 import { MAX_URLS, parseUrlInput, type ParsedInput } from './parse-input';
 
-const PLACEHOLDER = [
-  'https://www.figma.com/design/xxxx/文件名?node-id=12-345',
-  'https://www.figma.com/design/xxxx/文件名?node-id=67-890',
-].join('\n');
+const PLACEHOLDER = 'https://www.figma.com/design/xxxx/文件名?node-id=12-345';
 
-const HINT = `一行一个，最多 ${MAX_URLS} 个。在 Figma 中选中 Section 或 Frame，右键 Copy link，不要贴整个文件或页面`;
+const HINT = `在 Figma 中右键页面、Section 或画板，选择 Copy link。多个链接换行贴入，最多 ${MAX_URLS} 个`;
 
 /** 阻断提交的问题合成一句，交给 Textarea 的 error（role=alert） */
 function errorText(parsed: ParsedInput, empty: boolean) {
