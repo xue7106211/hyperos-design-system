@@ -129,14 +129,12 @@ describe('handleTokenCheck', () => {
     assert.equal(result.body.report.coverage.overall.total, 16);
   });
 
-  it('returns unsupported-node-type for pages', async () => {
+  it('accepts page links', async () => {
     const page = { nodes: { '0:1': { document: { id: '0:1', name: 'Page', type: 'CANVAS', children: [] } } } };
     const { fetch } = mockFetch([['/nodes', () => json(page)], ...kitRoutes]);
-    const pageUrl = 'https://www.figma.com/design/K/x?node-id=0-1';
-    const result = await handleTokenCheck({ urls: [pageUrl] }, deps(fetch));
-    assert.equal(result.body.error.code, 'unsupported-node-type');
-    assert.match(result.body.error.message, /Section 或 Frame/);
-    assert.equal(result.body.error.url, pageUrl);
+    const result = await handleTokenCheck({ urls: ['https://www.figma.com/design/K/x?node-id=0-1'] }, deps(fetch));
+    assert.equal(result.status, 200);
+    assert.ok(result.body.report.warnings.some((w) => /没有识别出设备尺寸的画板/.test(w)));
   });
 
   it('maps Figma auth and rate-limit failures without leaking the token', async () => {
@@ -157,8 +155,7 @@ describe('handleTokenCheck', () => {
     const result = await handleTokenCheck({ urls: [url] }, deps(fetch));
     assert.equal(result.body.ok, true);
     const warnings = result.body.report.warnings;
-    assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /MIUIX 组件库读取失败/);
+    assert.ok(warnings.some((w) => /MIUIX 组件库读取失败/.test(w)));
   });
 
   it('turns network failures into a Chinese internal error', async () => {

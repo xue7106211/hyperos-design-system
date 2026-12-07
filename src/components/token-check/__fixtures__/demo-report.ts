@@ -522,6 +522,7 @@ export const demoReport: TokenCheckReport = {
   issues,
   exclusions,
   exclusionSummary: {
+    'outside-board': { count: 0, nodeCount: 0 },
     'miuix-instance': { count: 5, nodeCount: 58 },
     illustration: { count: 3, nodeCount: 30 },
     annotation: { count: 2, nodeCount: 13 },

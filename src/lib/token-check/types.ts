@@ -105,6 +105,7 @@ export type BindableProperty = {
 /* ---------- 排除 ---------- */
 
 export type ExclusionReason =
+  | 'outside-board' // 整页 / Section / 展板里画板外的标题、说明、分隔线、组件定义区
   | 'miuix-instance' // MIUIX UI Kit 组件实例（未覆写部分）
   | 'illustration' // 自绘矢量、插图、图片
   | 'annotation' // 标注、交互说明、Section 内游离说明

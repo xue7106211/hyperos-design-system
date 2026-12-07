@@ -51,6 +51,7 @@ export const tierLabels: Record<TokenTier, string> = {
 };
 
 export const exclusionOrder: ExclusionReason[] = [
+  'outside-board',
   'miuix-instance',
   'illustration',
   'annotation',
@@ -58,6 +59,7 @@ export const exclusionOrder: ExclusionReason[] = [
 ];
 
 export const exclusionLabels: Record<ExclusionReason, string> = {
+  'outside-board': '画板外的说明与标注',
   'miuix-instance': 'MIUIX 组件实例',
   illustration: '插图与矢量',
   annotation: '标注与说明',
@@ -65,6 +67,7 @@ export const exclusionLabels: Record<ExclusionReason, string> = {
 };
 
 export const exclusionHints: Record<ExclusionReason, string> = {
+  'outside-board': '整页或 Section 里只统计设备尺寸的画板（392 / 452 / 654 / 925 / 949 / 1422），画板外的内容不计入',
   'miuix-instance': '组件内部由 UI Kit 维护，只统计覆写过的属性',
   illustration: '自绘矢量、图片、图标不要求绑定 Token',
   annotation: '标注、交互说明和画板外的文字不计入',
@@ -93,9 +96,9 @@ export { findingFieldLabel };
 export const errorMessages: Record<TokenCheckErrorCode, string> = {
   'invalid-url': '链接无法识别。请使用 figma.com/design 或 figma.com/file 开头的链接。',
   'missing-node-id':
-    '链接里没有 node-id。请在 Figma 中选中 Section 或 Frame，右键 Copy link。',
+    '链接里没有 node-id。请在 Figma 中选中页面、Section 或画板，右键 Copy link。',
   'unsupported-node-type':
-    '这个链接指向页面或整个文件。请在 Figma 中选中 Section 或 Frame，右键 Copy link。',
+    '这个链接指向整个文件。请在 Figma 中选中页面、Section 或画板，右键 Copy link。',
   'figma-auth': '没有权限读取该文件。请确认检查服务使用的 Figma 账号能打开这个文件。',
   'figma-not-found': '找不到这个文件或图层，可能已被删除，或链接复制不完整。',
   'figma-rate-limit': 'Figma 接口请求过于频繁，请等一分钟后再试。',

@@ -32,6 +32,7 @@ export const STATE_LABELS: Record<BindingState, string> = {
 };
 
 export const EXCLUSION_LABELS: Record<ExclusionReason, string> = {
+  'outside-board': '画板外的说明与标注',
   'miuix-instance': 'MIUIX 组件实例',
   illustration: '插图 / 矢量 / 图片',
   annotation: '标注说明',

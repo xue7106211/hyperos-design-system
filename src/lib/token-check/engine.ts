@@ -6,6 +6,7 @@ import { ACCURACY_CHECKS, type AccuracyCheck } from './checks/index';
 import { classifyNode, countNodes, isVisible, type StatsCache } from './classify';
 import { TokenCheckError } from './errors';
 import type { FigmaNode, FigmaNodeEntry, FigmaNodesResponse } from './figma-api-types';
+import { detectBoards, outsideDetail, type BoardLayout } from './boards';
 import { buildFigmaUrl, fileNameOf } from './figma-url';
 import { createLibraryIndex, type LibraryIndex } from './library';
 import { suggestForIssues } from './nearest';
@@ -31,10 +32,10 @@ import type {
 export const MAX_NODES = 30_000;
 
 export const PROPERTY_CATEGORIES: PropertyCategory[] = ['fill', 'text-color', 'stroke', 'typography', 'radius', 'spacing'];
-export const EXCLUSION_REASONS: ExclusionReason[] = ['miuix-instance', 'illustration', 'annotation', 'hidden'];
+export const EXCLUSION_REASONS: ExclusionReason[] = ['outside-board', 'miuix-instance', 'illustration', 'annotation', 'hidden'];
 const TOKEN_TIERS: TokenTier[] = ['reference', 'semantic', 'component'];
-const REJECTED_TYPES = new Set(['CANVAS', 'DOCUMENT']);
-const SUPPORTED_TYPES = new Set(['SECTION', 'FRAME', 'COMPONENT', 'COMPONENT_SET', 'GROUP', 'INSTANCE']);
+const REJECTED_TYPES = new Set(['DOCUMENT']);
+const SUPPORTED_TYPES = new Set(['CANVAS', 'SECTION', 'FRAME', 'COMPONENT', 'COMPONENT_SET', 'GROUP', 'INSTANCE']);
 
 export type RunTokenCheckInput = {
   targets: CheckTarget[];
@@ -120,6 +121,8 @@ function analyzeTarget(
   kitNames: ReadonlySet<string>,
   /** 根节点的父级类型：根节点同时出现在其他目标里时可知，否则为 null */
   rootParentType: string | null,
+  /** 整页 / Section / 展板里识别出的设计稿画板；null 表示整体检查 */
+  layout: BoardLayout | null,
 ): TargetResult {
   const result: TargetResult = { props: [], exclusions: [], uncertain: [] };
   const statsCache: StatsCache = new WeakMap();
@@ -148,9 +151,28 @@ function analyzeTarget(
   };
 
   const walk = (node: FigmaNode, parent: FigmaNode | null, path: string[], insidePossibleIllustration: boolean) => {
+    if (layout?.outside.has(node.id)) {
+      result.exclusions.push({
+        nodeId: node.id,
+        nodeName: node.name,
+        path,
+        reason: 'outside-board',
+        detail: outsideDetail(node),
+        nodeCount: countNodes(node),
+        figmaUrl: urlOf(node.id),
+      });
+      return;
+    }
+    // 页面、Section、展板只起分组作用：自身的背景、圆角不统计，往下找画板
+    if (layout?.containers.has(node.id)) {
+      for (const child of node.children ?? []) walk(child, node, [...path, child.name], false);
+      return;
+    }
+    const isBoard = !!layout?.boards.has(node.id);
     const classification = classifyNode(node, {
       parent,
-      isRoot: parent === null,
+      // 画板和根节点一样是设计师要交付的稿子，不按名称、隐藏等规则排除
+      isRoot: parent === null || isBoard,
       entry,
       kitKeys,
       kitNames,
@@ -185,12 +207,32 @@ function analyzeTarget(
       if (classification.uncertain.kind === 'possible-illustration') flagged = true;
     }
 
-    result.props.push(...extractProperties(node, propertyContext(node, path, undefined, isArtboard(node, parent ? parent.type : rootParentType))));
+    result.props.push(...extractProperties(node, propertyContext(node, path, undefined, isBoard || isArtboard(node, parent ? parent.type : rootParentType))));
     for (const child of node.children ?? []) walk(child, node, [...path, child.name], flagged);
   };
 
   walk(entry.document, null, [entry.document.name], false);
   return result;
+}
+
+/**
+ * 规模上限按实际要分析的图层算：只数可见图层；整页、Section 识别出画板时只数画板里的。
+ * 画板外的说明和隐藏图层不分析，不该让整页链接因为它们超限。
+ */
+function countAnalyzedNodes(root: FigmaNode): number {
+  const visible = (node: FigmaNode): number =>
+    node.visible === false ? 0 : 1 + (node.children ?? []).reduce((sum, child) => sum + visible(child), 0);
+  const layout = detectBoards(root);
+  if (!layout) return visible(root);
+  let total = 0;
+  const visit = (node: FigmaNode) => {
+    for (const child of node.children ?? []) {
+      if (layout.boards.has(child.id)) total += visible(child);
+      else if (layout.containers.has(child.id)) visit(child);
+    }
+  };
+  visit(root);
+  return total;
 }
 
 export async function runTokenCheck(input: RunTokenCheckInput): Promise<TokenCheckReport> {
@@ -213,7 +255,7 @@ export async function runTokenCheck(input: RunTokenCheckInput): Promise<TokenChe
     if (!SUPPORTED_TYPES.has(type)) {
       warnings.push(`「${name}」是 ${type} 图层，建议选中所在的 Section 或 Frame 检查。`);
     }
-    nodeTotal += countNodes(entry.document);
+    nodeTotal += countAnalyzedNodes(entry.document);
     if (nodeTotal > maxNodes) {
       throw new TokenCheckError(
         'too-large',
@@ -238,14 +280,18 @@ export async function runTokenCheck(input: RunTokenCheckInput): Promise<TokenChe
   for (const [i, target] of targets.entries()) {
     const entry = entries[i];
     const rootParentType = parentTypes.get(`${target.fileKey}|${entry.document.id}`) ?? null;
-    const result = analyzeTarget(target, entry, library, kitKeys, kitNames, rootParentType);
+    const layout = detectBoards(entry.document);
+    if (!layout && (entry.document.type === 'CANVAS' || entry.document.type === 'SECTION')) {
+      warnings.push(`「${entry.document.name}」里没有识别出设备尺寸的画板，已整体检查，画板外的说明可能被计入。`);
+    }
+    const result = analyzeTarget(target, entry, library, kitKeys, kitNames, rootParentType, layout);
     summaries.push({
       target,
       nodeName: entry.document.name,
       nodeType: entry.document.type,
       coverage: coverageOf(result.props),
     });
-    const ctx = { target, library, nodes: createNodeIndex(entry.document) };
+    const ctx = { target, library, nodes: createNodeIndex(entry.document, layout?.boards) };
     const version = nodesResponses[target.fileKey]?.lastModified;
     for (const check of checks) {
       for (const finding of await check.run(result.props, ctx)) {

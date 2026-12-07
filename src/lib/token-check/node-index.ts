@@ -32,7 +32,7 @@ export type NodeIndex = {
   screen(id: string): NodeInfo | undefined;
 };
 
-export function createNodeIndex(root: FigmaNode): NodeIndex {
+export function createNodeIndex(root: FigmaNode, boards?: ReadonlySet<string>): NodeIndex {
   const byId = new Map<string, NodeInfo>();
   const rawById = new Map<string, FigmaNode>();
   const stack: { node: FigmaNode; parentId: string | null }[] = [{ node: root, parentId: null }];
@@ -90,6 +90,8 @@ export function createNodeIndex(root: FigmaNode): NodeIndex {
       const self = byId.get(id);
       if (!self) return undefined;
       const chain = [self, ...index.parents(id)];
+      // 识别过画板时以画板为屏幕，外层的页面、展板不算
+      if (boards?.size) return chain.find((info) => boards.has(info.id));
       for (let i = chain.length - 1; i >= 0; i -= 1) {
         if (chain[i].type === 'FRAME' || chain[i].type === 'COMPONENT') return chain[i];
       }

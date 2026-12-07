@@ -74,6 +74,7 @@ describe('exclusions', () => {
 
   it('summarizes exclusions by reason', () => {
     assert.deepEqual(report.exclusionSummary, {
+      'outside-board': { count: 0, nodeCount: 0 },
       'miuix-instance': { count: 1, nodeCount: 3 },
       illustration: { count: 8, nodeCount: 10 }, // 含「图文混排」里 4 个单独的路径矢量
       annotation: { count: 3, nodeCount: 3 },
@@ -254,10 +255,10 @@ describe('errors and limits', () => {
     await assert.rejects(promise, (error) => isTokenCheckError(error) && error.code === code);
   };
 
-  it('rejects pages and documents', async () => {
-    const response = { nodes: { '0:1': { document: { id: '0:1', name: 'Page 1', type: 'CANVAS', children: [] } } } };
-    const page = { url: 'page-url', fileKey: FILE, nodeId: '0:1' };
-    await expectError(run({ targets: [page], nodesResponses: { [FILE]: response } }), 'unsupported-node-type');
+  it('rejects whole documents', async () => {
+    const response = { nodes: { '0:0': { document: { id: '0:0', name: 'Doc', type: 'DOCUMENT', children: [] } } } };
+    const doc = { url: 'doc-url', fileKey: FILE, nodeId: '0:0' };
+    await expectError(run({ targets: [doc], nodesResponses: { [FILE]: response } }), 'unsupported-node-type');
   });
 
   it('reports missing nodes', async () => {
