@@ -44,6 +44,11 @@ describe('previewFor', () => {
     });
   });
 
+  it('records the file version when given', () => {
+    assert.equal(previewFor('I145:10998;146:11699', '1:1', nodes, 'FILE', '2026-12-07T12:00:00Z').version, '2026-12-07T12:00:00Z');
+    assert.equal('version' in previewFor('I145:10998;146:11699', '1:1', nodes, 'FILE'), false);
+  });
+
   it('returns undefined without coordinates', () => {
     const bare = createNodeIndex({ id: '1:1', name: 'x', type: 'FRAME', children: [{ id: '1:2', name: 'y', type: 'TEXT' }] });
     assert.equal(previewFor('1:2', '1:1', bare, 'FILE'), undefined);
@@ -90,6 +95,14 @@ describe('screen image', () => {
     assert.match(calls[0], /\/images\/FILEKEY0000\?ids=145%3A10716&format=png&scale=2/);
   });
 
+  it('renders again after the file changes', async () => {
+    const { fetch, calls } = mock({ '145:10716': 'https://img/1.png' });
+    await fetchScreenImage('FILEKEY0000', '145:10716', { token: 't', fetch, version: 'v1' });
+    await fetchScreenImage('FILEKEY0000', '145:10716', { token: 't', fetch, version: 'v1' });
+    await fetchScreenImage('FILEKEY0000', '145:10716', { token: 't', fetch, version: 'v2' });
+    assert.equal(calls.length, 2);
+  });
+
   it('does not cache failed renders', async () => {
     const empty = mock({ '145:10716': null });
     await assert.rejects(fetchScreenImage('FILEKEY0000', '145:10716', { token: 't', fetch: empty.fetch }));
@@ -102,7 +115,14 @@ describe('screen image', () => {
     const { fetch } = mock({ 'I145:1;146:2': 'https://img/3.png' });
     assert.equal((await handlePreview(new URLSearchParams({ fileKey: 'bad key', id: '1:2' }), { config, fetch })).status, 400);
     assert.equal((await handlePreview(new URLSearchParams({ fileKey: 'FILEKEY0000', id: '1:2' }), { config: null })).status, 503);
-    const ok = await handlePreview(new URLSearchParams({ fileKey: 'FILEKEY0000', id: 'I145:1;146:2' }), { config, fetch });
+    assert.equal(
+      (await handlePreview(new URLSearchParams({ fileKey: 'FILEKEY0000', id: '1:2', v: '<script>' }), { config, fetch })).status,
+      400,
+    );
+    const ok = await handlePreview(
+      new URLSearchParams({ fileKey: 'FILEKEY0000', id: 'I145:1;146:2', v: '2026-12-07T12:00:00.000Z' }),
+      { config, fetch },
+    );
     assert.deepEqual(ok, { status: 200, body: { ok: true, url: 'https://img/3.png' } });
   });
 });

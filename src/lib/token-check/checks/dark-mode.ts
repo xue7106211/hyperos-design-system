@@ -31,6 +31,8 @@ function minContrast(fontSize: number | undefined) {
 
 const ratio = (value: number) => `${value.toFixed(1)}:1`;
 
+// 色值每个图层都不同，写进说明而不是 current：current 参与分组，放色值会让同一问题拆成很多组
+
 function opaque(color: Rgba, base: Rgba) {
   return over(color, base);
 }
@@ -71,10 +73,9 @@ export const darkModeCheck: AccuracyCheck = {
             prop,
             ID,
             severe ? 'error' : 'warning',
-            `${severe ? '深色下文字几乎看不见' : '深色下文字对比度不够'}：亮色 ${ratio(light)}，深色 ${ratio(dark)}（需要 ${need}:1）。文字用的是${own}，背后是${behind}，两者在深色下没有一起变化。`,
+            `${severe ? '深色下文字几乎看不见' : '深色下文字对比度不够'}：亮色 ${ratio(light)}，深色 ${ratio(dark)}（需要 ${need}:1）。文字用的是${own}，背后是${behind}，两者在深色下没有一起变化。深色下文字 ${toHex(opaque(fgDark, bgDark))}，背景 ${toHex(bgDark)}。`,
             {
               field: 'dark-contrast',
-              current: `深色：文字 ${toHex(opaque(fgDark, bgDark))} / 背景 ${toHex(bgDark)}`,
               suggestion: '文字和背后的表面都绑定会随深浅色变化的 Semantic Token',
             },
           ),
@@ -95,10 +96,9 @@ export const darkModeCheck: AccuracyCheck = {
             prop,
             ID,
             'warning',
-            `深色下这块表面仍是浅色（${toHex(surfaceDark)}），背后已经变暗，会非常刺眼。表面用的是${own}，在深色下不会变化。`,
+            `深色下这块表面仍是浅色（${toHex(surfaceDark)}），背后已经变暗，会非常刺眼。表面用的是${own}，在深色下不会变化。深色下背景是 ${toHex(bgDark)}。`,
             {
               field: 'dark-surface',
-              current: `深色：表面 ${toHex(surfaceDark)} / 背景 ${toHex(bgDark)}`,
               suggestion: '改用会随深浅色变化的 bg 或 fill Token',
             },
           ),
@@ -116,10 +116,9 @@ export const darkModeCheck: AccuracyCheck = {
             prop,
             ID,
             'info',
-            `亮色下这块表面和背景能区分开，深色下几乎同色（${toHex(surfaceDark)}），边界会消失。确认深色下是否需要描边或换一档表面 Token。`,
+            `亮色下这块表面和背景能区分开，深色下几乎同色（${toHex(surfaceDark)}），边界会消失。表面用的是${own}，背后是${behind}。确认深色下是否需要描边或换一档表面 Token。`,
             {
               field: 'dark-surface',
-              current: `表面：${own}；背后：${behind}`,
               confidence: 0.7,
             },
           ),

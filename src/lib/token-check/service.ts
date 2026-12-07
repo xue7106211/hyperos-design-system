@@ -97,10 +97,12 @@ export async function handleTokenCheck(body: unknown, deps: TokenCheckDeps): Pro
 
 const FILE_KEY = /^[0-9A-Za-z]{10,128}$/;
 const NODE_ID = /^I?\d+:\d+(?:;\d+:\d+)*$/;
+/** lastModified 是 ISO 时间；只用作缓存 key，限制字符和长度即可 */
+const VERSION = /^[0-9A-Za-z:.+-]{0,40}$/;
 
 export type PreviewResponse = { ok: true; url: string } | { ok: false; error: { code: TokenCheckErrorCode; message: string } };
 
-/** GET /api/token-check/preview?fileKey=&id= ：返回屏幕渲染图的临时地址 */
+/** GET /api/token-check/preview?fileKey=&id=&v= ：返回屏幕渲染图的临时地址；v 是设计稿版本 */
 export async function handlePreview(
   params: URLSearchParams,
   deps: Pick<TokenCheckDeps, 'config' | 'fetch'>,
@@ -112,9 +114,14 @@ export async function handlePreview(
   if (!deps.config) return fail('not-configured');
   const fileKey = params.get('fileKey') ?? '';
   const id = params.get('id') ?? '';
-  if (!FILE_KEY.test(fileKey) || !NODE_ID.test(id)) return fail('invalid-url', '配图参数不正确。');
+  const version = params.get('v') ?? '';
+  if (!FILE_KEY.test(fileKey) || !NODE_ID.test(id) || !VERSION.test(version)) return fail('invalid-url', '配图参数不正确。');
   try {
-    const url = await fetchScreenImage(fileKey, id, { token: deps.config.accessToken, fetch: deps.fetch });
+    const url = await fetchScreenImage(fileKey, id, {
+      token: deps.config.accessToken,
+      fetch: deps.fetch,
+      version: version || undefined,
+    });
     return { status: 200, body: { ok: true, url } };
   } catch (error) {
     if (error instanceof TokenCheckError) return fail(error.code, error.message);

@@ -355,8 +355,7 @@ const findings: Finding[] = [
     path: [settingsRoot, '列表', '列表项 / WLAN', '标题'],
     field: 'dark-contrast',
     message:
-      '深色下文字几乎看不见：亮色 15.3:1，深色 1.1:1（需要 4.5:1）。文字用的是写死的颜色，背后是miuix_sys_color_bg_layout_white_page，两者在深色下没有一起变化。',
-    current: '深色：文字 #000000 / 背景 #000000',
+      '深色下文字几乎看不见：亮色 15.3:1，深色 1.1:1（需要 4.5:1）。文字用的是写死的颜色，背后是miuix_sys_color_bg_layout_white_page，两者在深色下没有一起变化。深色下文字 #000000，背景 #000000。',
     suggestion: '文字和背后的表面都绑定会随深浅色变化的 Semantic Token',
     confidence: 1,
     figmaUrl: figmaUrl(SETTINGS_KEY, '2041:31'),

@@ -8,18 +8,26 @@ import type { FindingPreview } from './types';
 /** 裁图时四周留的上下文（设计稿像素） */
 export const PREVIEW_PADDING = 60;
 
-export function previewFor(nodeId: string, rootId: string, nodes: NodeIndex, fileKey: string): FindingPreview | undefined {
+export function previewFor(
+  nodeId: string,
+  rootId: string,
+  nodes: NodeIndex,
+  fileKey: string,
+  version?: string,
+): FindingPreview | undefined {
   const box = nodes.box(nodeId);
   if (!box) return undefined;
   const screen = nodes.screen(nodeId) ?? nodes.get(rootId);
   const screenBox = screen ? nodes.box(screen.id) : undefined;
   if (!screen || !screenBox || screenBox.width <= 0 || screenBox.height <= 0) return undefined;
-  return {
+  const preview: FindingPreview = {
     fileKey,
     screenId: screen.id,
     screen: { width: screenBox.width, height: screenBox.height },
     box: { x: box.x - screenBox.x, y: box.y - screenBox.y, width: box.width, height: box.height },
   };
+  if (version) preview.version = version;
+  return preview;
 }
 
 export type CropRect = { x: number; y: number; width: number; height: number };

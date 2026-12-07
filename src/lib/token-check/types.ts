@@ -161,6 +161,8 @@ export type FindingPreview = {
   fileKey: string;
   /** 被渲染的屏幕（最外层 Frame） */
   screenId: string;
+  /** 设计稿版本（/nodes 响应的 lastModified）；改稿后配图缓存随之失效 */
+  version?: string;
   screen: { width: number; height: number };
   /** 图层相对屏幕左上角的外接框 */
   box: { x: number; y: number; width: number; height: number };

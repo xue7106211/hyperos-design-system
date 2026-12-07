@@ -9,14 +9,15 @@ import type { FindingPreview as Preview } from '@/lib/token-check/types';
 /** 缩略图最大尺寸（CSS 像素） */
 const THUMB_MAX = { width: 168, height: 128 };
 
-/** 同一屏只请求一次；失败的请求不留缓存，下次展开重试 */
+/** 同一屏、同一设计稿版本只请求一次；失败的请求不留缓存，下次展开重试 */
 const imageRequests = new Map<string, Promise<string>>();
 
 function requestScreen(preview: Preview): Promise<string> {
-  const key = `${preview.fileKey}|${preview.screenId}`;
+  const key = `${preview.fileKey}|${preview.screenId}|${preview.version ?? ''}`;
   let request = imageRequests.get(key);
   if (!request) {
     const params = new URLSearchParams({ fileKey: preview.fileKey, id: preview.screenId });
+    if (preview.version) params.set('v', preview.version);
     request = fetch(`/api/token-check/preview?${params}`)
       .then((res) => res.json())
       .then((body: { ok: boolean; url?: string; error?: { message: string } }) => {

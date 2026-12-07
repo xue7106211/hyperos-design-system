@@ -246,9 +246,10 @@ export async function runTokenCheck(input: RunTokenCheckInput): Promise<TokenChe
       coverage: coverageOf(result.props),
     });
     const ctx = { target, library, nodes: createNodeIndex(entry.document) };
+    const version = nodesResponses[target.fileKey]?.lastModified;
     for (const check of checks) {
       for (const finding of await check.run(result.props, ctx)) {
-        const preview = previewFor(finding.nodeId, entry.document.id, ctx.nodes, target.fileKey);
+        const preview = previewFor(finding.nodeId, entry.document.id, ctx.nodes, target.fileKey, version);
         const item: Finding = { ...finding, targetIndex: i };
         if (preview) item.preview = preview;
         allFindings.push({ fileKey: target.fileKey, item });

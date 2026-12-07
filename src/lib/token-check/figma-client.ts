@@ -159,14 +159,15 @@ type ImagesResponse = { err?: string | null; images?: Record<string, string | nu
 /**
  * 渲染一个屏幕为 2x PNG，返回 Figma 的临时图片地址。
  * 同一屏的并发请求共用一次渲染；成功结果缓存 1 小时（Figma 渲染一张长屏要 6 秒左右）。
+ * 缓存按设计稿版本区分：改稿后重新检查，坐标是新的，图也要重新渲染，否则高亮框会错位。
  */
 export function fetchScreenImage(
   fileKey: string,
   nodeId: string,
-  options: FigmaClientOptions & { now?: number },
+  options: FigmaClientOptions & { now?: number; version?: string },
 ): Promise<string> {
   const now = options.now ?? Date.now();
-  const key = `${fileKey}|${nodeId}`;
+  const key = `${fileKey}|${nodeId}|${options.version ?? ''}`;
   const cached = imageCache.get(key);
   if (cached && now - cached.at < IMAGE_CACHE_TTL_MS) return cached.url;
 

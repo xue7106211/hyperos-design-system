@@ -11,6 +11,7 @@ const { darkModeCheck } = await import('./checks/dark-mode.ts');
 const { radiusFitCheck } = await import('./checks/radius-fit.ts');
 const { typeScaleCheck } = await import('./checks/type-scale.ts');
 const { colorRolesOf, spacingRoleOf } = await import('./token-roles.ts');
+const { groupFindings } = await import('./finding-groups.ts');
 
 /* ---------- 迷你 Token 库：名字取自真实的 HyperOS Design Token ---------- */
 
@@ -295,6 +296,16 @@ describe('dark-mode', () => {
     const findings = await check(darkModeCheck, screen([card]));
     assert.ok(findings.some((f) => f.nodeId === label.id && f.severity === 'error'));
     assert.ok(findings.some((f) => f.nodeId === card.id && f.field === 'dark-surface' && f.severity === 'warning'));
+  });
+
+  it('groups dark-mode findings with different colors into one issue', async () => {
+    const a = text('标题', { ...box(10, 10, 100, 20), fills: [solid('#000000')] });
+    const b = text('副标题', { ...box(10, 40, 100, 20), fills: [solid('#111111')] });
+    const findings = await check(darkModeCheck, screen([a, b]));
+    assert.equal(findings.length, 2);
+    assert.ok(findings.every((f) => f.current === undefined && /#[0-9A-F]{6}/.test(f.message)));
+    const [section] = groupFindings(findings);
+    assert.equal(section.groups.length, 1);
   });
 
   it('accepts text and surfaces that follow the theme', async () => {
