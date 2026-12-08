@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { applyWaivers, diffRuns, fixGain, historyKey, recordRun, snapshotOf, waiverKey } = await import(
+const { applyWaivers, fixGain, waiverKey } = await import(
   './review-state.ts'
 );
 
@@ -103,40 +103,5 @@ describe('fixGain', () => {
   it('按当前分母换算百分点', () => {
     assert.equal(fixGain(18, 236).toFixed(1), '7.6');
     assert.equal(fixGain(3, 0), 0);
-  });
-});
-
-describe('检查历史', () => {
-  it('historyKey 与目标顺序无关', () => {
-    const a = report({
-      targets: [
-        { target: { url: '', fileKey: 'F', nodeId: '2:1' }, nodeName: 'b', nodeType: 'FRAME', coverage: stat(0, 0, 0, 0, 0) },
-        { target: { url: '', fileKey: 'F', nodeId: '1:1' }, nodeName: 'a', nodeType: 'FRAME', coverage: stat(0, 0, 0, 0, 0) },
-      ],
-    });
-    const b = report({ targets: [...a.targets].reverse() });
-    assert.equal(historyKey(a), historyKey(b));
-  });
-
-  it('第一次检查没有对比；同一份报告重复打开不会和自己比', () => {
-    const first = snapshotOf(report());
-    let history = recordRun(undefined, first);
-    assert.equal(diffRuns(history, first), null);
-    history = recordRun(history, first);
-    assert.equal(history.previous, undefined);
-  });
-
-  it('重新检查后对比上一次：待改处数和覆盖率百分点', () => {
-    const first = snapshotOf(report());
-    const second = snapshotOf(
-      report({ generatedAt: '2026-11-10T05:00:00.000Z', coverage: { ...report().coverage, overall: stat(10, 9, 0, 0, 1) } }),
-    );
-    const history = recordRun(recordRun(undefined, first), second);
-    const diff = diffRuns(history, second);
-    assert.equal(diff.previousAt, first.generatedAt);
-    assert.equal(diff.pendingDelta, -2);
-    assert.equal(Math.round(diff.rateDelta), 20);
-    // 记录前调用也得到同样的结果
-    assert.deepEqual(diffRuns(recordRun(undefined, first), second), diff);
   });
 });

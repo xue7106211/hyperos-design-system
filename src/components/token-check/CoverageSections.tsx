@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { cn } from "@/lib/cn";
 import type { FixGroup } from "@/lib/token-check/fix-groups";
-import type { RunDiff } from "@/lib/token-check/review-state";
 import type {
   BindingState,
   CoverageStat,
@@ -76,29 +75,6 @@ function joinParts(parts: ReactNode[]) {
   ));
 }
 
-function DiffLine({ diff, waived }: { diff: RunDiff; waived: boolean }) {
-  const when = formatDateTime(diff.previousAt);
-  const rate =
-    diff.rateDelta === null || Math.abs(diff.rateDelta) < 0.05
-      ? null
-      : `覆盖率 ${diff.rateDelta > 0 ? "+" : "−"}${Math.abs(
-          diff.rateDelta
-        ).toFixed(1)} 个百分点`;
-  let text: string;
-  if (diff.pendingDelta < 0)
-    text = `比上次检查（${when}）少了 ${-diff.pendingDelta} 处待改`;
-  else if (diff.pendingDelta > 0)
-    text = `比上次检查（${when}）多了 ${diff.pendingDelta} 处待改`;
-  else text = `待改处数和上次检查（${when}）相同`;
-  return (
-    <p className={cn("tc-diff", diff.pendingDelta < 0 && "tc-diff--better")}>
-      {text}
-      {rate ? `，${rate}` : ""}
-      {waived ? "（按检查结果计，不扣除有意保留）" : ""}
-    </p>
-  );
-}
-
 /**
  * 结论：报告第一屏唯一的「亮处」。覆盖率大数字 + 四档比例条 + 一句交接备注。
  * 四档的数量和占比只在这里完整列一次；未覆盖的几档可以点，直接筛选待绑定列表。
@@ -107,14 +83,12 @@ export function Verdict({
   report,
   fixes,
   waivedCount,
-  diff,
   onFilterState,
   onShowWaived,
 }: {
   report: TokenCheckReport;
   fixes: FixGroup[];
   waivedCount: number;
-  diff: RunDiff | null;
   onFilterState: (state: PendingState) => void;
   onShowWaived: () => void;
 }) {
@@ -156,15 +130,7 @@ export function Verdict({
                 {formatDateTime(report.generatedAt)} 检查
               </p>
             </>
-          ) : (
-            <p className="tc-verdict-sentence">
-              <b>{overall.total}</b> 处可绑定的值里，<b>{overall.hyperos}</b>{" "}
-              处已绑定 HyperOS Token；另外{" "}
-              {joinParts(pendingParts(overall).map((p) => p.text))}
-              。相同的值合并后，共 <b>{fixes.length}</b> 处要改
-            </p>
-          )}
-          {diff ? <DiffLine diff={diff} waived={waivedCount > 0} /> : null}
+          ) : null}
           {waivedCount > 0 ? (
             <p className="tc-meta">
               另有 <span className="tabular-nums">{waivedCount}</span>{" "}

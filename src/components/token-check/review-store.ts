@@ -2,16 +2,11 @@
 
 /**
  * 复核状态的浏览器端存储（localStorage）。只存在本机，不上传。
- * - 有意保留：tc-waivers:v1 → { [waiverKey]: 标记时间 }
- * - 检查历史：tc-history:v1 → { [historyKey]: RunHistory }
+ * 有意保留：tc-waivers:v1 → { [waiverKey]: 标记时间 }
  */
 import { useCallback, useSyncExternalStore } from 'react';
-import type { RunHistory } from '@/lib/token-check/review-state';
 
 const WAIVERS_KEY = 'tc-waivers:v1';
-const HISTORY_KEY = 'tc-history:v1';
-/** 历史只留最近这么多组检查目标，避免无限增长 */
-const HISTORY_LIMIT = 50;
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -86,21 +81,4 @@ export function useWaivers() {
   }, []);
 
   return [waivers, setWaived] as const;
-}
-
-/* ---------- 检查历史 ---------- */
-
-type HistoryMap = Record<string, RunHistory>;
-
-export function readHistory(key: string): RunHistory | undefined {
-  return read<HistoryMap>(HISTORY_KEY, {})[key];
-}
-
-export function writeHistory(key: string, history: RunHistory) {
-  const map = read<HistoryMap>(HISTORY_KEY, {});
-  delete map[key];
-  map[key] = history;
-  const keys = Object.keys(map);
-  for (const stale of keys.slice(0, Math.max(0, keys.length - HISTORY_LIMIT))) delete map[stale];
-  write(HISTORY_KEY, map);
 }

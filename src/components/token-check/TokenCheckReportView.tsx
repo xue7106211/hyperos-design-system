@@ -4,35 +4,15 @@ import { Accordion } from '@/components/arc/accordion/accordion';
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { groupFindings, uiCount } from '@/lib/token-check/finding-groups';
 import { groupIssuesByFix } from '@/lib/token-check/fix-groups';
-import {
-  applyWaivers,
-  diffRuns,
-  historyKey,
-  recordRun,
-  snapshotOf,
-  type RunDiff,
-} from '@/lib/token-check/review-state';
+import { applyWaivers } from '@/lib/token-check/review-state';
 import type { TokenCheckReport } from '@/lib/token-check/types';
 import { AccuracySection, Appendix } from './ChecksSections';
 import { Distribution, Verdict } from './CoverageSections';
 import { ExportActions } from './ExportActions';
 import { IssueList, type StateFilterRequest } from './IssueList';
-import { formatDateTime, formatRate } from './labels';
+import { formatRate } from './labels';
 import { CoverageBar } from './primitives';
-import { readHistory, useWaivers, writeHistory } from './review-store';
-
-/** 与同一组检查目标的上一次结果对比；只在浏览器里记录 */
-function useRunDiff(raw: TokenCheckReport) {
-  const [diff, setDiff] = useState<RunDiff | null>(null);
-  useEffect(() => {
-    const key = historyKey(raw);
-    const current = snapshotOf(raw);
-    const history = recordRun(readHistory(key), current);
-    writeHistory(key, history);
-    setDiff(diffRuns(history, current));
-  }, [raw]);
-  return diff;
-}
+import { useWaivers } from './review-store';
 
 type Anchor = { id: string; label: string; count?: number };
 
@@ -110,7 +90,6 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
   function TokenCheckReportView({ report: raw }, headingRef) {
     const [waivers, setWaived] = useWaivers();
     const { report, waived } = useMemo(() => applyWaivers(raw, waivers), [raw, waivers]);
-    const diff = useRunDiff(raw);
     const fixes = useMemo(() => groupIssuesByFix(report.issues), [report.issues]);
     const findingCount = useMemo(() => uiCount(groupFindings(report.findings)), [report.findings]);
     const [filterRequest, setFilterRequest] = useState<StateFilterRequest>();
@@ -159,14 +138,10 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
 
     return (
       <article aria-labelledby="tc-report-title" className="tc-report">
-        <header className="tc-report-head">
-          <h2 id="tc-report-title" ref={headingRef} tabIndex={-1} className="tc-report-heading">
-            {report.targets.length === 1 ? report.targets[0].nodeName : `${report.targets.length} 个检查目标`}
-          </h2>
-          <p className="tc-meta mt-1 tabular-nums">
-            {formatDateTime(report.generatedAt)} 生成 · 对照 {report.library.fileName}
-          </p>
-        </header>
+        {/* 检查目标已在上方输入行列出，标题只留给读屏和检查完成后的焦点定位 */}
+        <h2 id="tc-report-title" ref={headingRef} tabIndex={-1} className="sr-only">
+          {report.targets.length === 1 ? report.targets[0].nodeName : `${report.targets.length} 个检查目标`}
+        </h2>
 
         <aside className="tc-aside" aria-label="报告页边栏">
           <div className="tc-aside-inner">
@@ -207,7 +182,6 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
             report={report}
             fixes={fixes}
             waivedCount={waived.length}
-            diff={diff}
             onFilterState={filterState}
             onShowWaived={showWaived}
           />
