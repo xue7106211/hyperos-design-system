@@ -82,28 +82,36 @@ describe('extractProperties', () => {
     assert.deepEqual(props.map((p) => [p.category, p.state, p.value]), [['typography', 'unbound', 'MiSans 500 14/auto']]);
   });
 
-  it('limits instance overrides to the overridden fields', () => {
+  it('takes the worst state across mixed text segments', () => {
+    const base = { fontFamily: 'MiSans', fontWeight: 400, fontSize: 14, lineHeightPx: 20 };
     const node = {
-      id: 'I1:1;2:2', name: '容器', type: 'FRAME', layoutMode: 'HORIZONTAL',
-      paddingLeft: 8, paddingRight: 8, cornerRadius: 4, fills: [{ type: 'SOLID', color: red }],
-      children: [{ id: 'a', name: 'a', type: 'FRAME' }, { id: 'b', name: 'b', type: 'FRAME' }], itemSpacing: 4,
+      id: '1:1', name: '价格', type: 'TEXT', style: base,
+      boundVariables: { fontSize: [{ type: 'VARIABLE_ALIAS', id: 'VariableID:semLink/200:2' }] },
+      characters: '¥1999起',
+      characterStyleOverrides: [0, 1, 1, 1, 1, 0],
+      styleOverrideTable: { 1: { fontWeight: 700, fontSize: 32, lineHeightPx: 40 } },
     };
-    const props = extractProperties(node, ctx({ overriddenFields: new Set(['paddingLeft', 'cornerRadius']) }));
-    assert.deepEqual(props.map((p) => p.field).sort(), ['cornerRadius', 'paddingLeft']);
-    assert.ok(props.every((p) => p.fromInstanceOverride));
+    const [prop] = extractProperties(node, ctx());
+    assert.equal(prop.state, 'unbound');
+    assert.equal(prop.value, 'MiSans 400 14/20 + MiSans 700 32/40');
   });
 
-  it('maps styles / boundVariables overrides to the categories they touch', () => {
+  it('ignores unused or colour-only segments and keeps bound segments bound', () => {
+    const base = { fontFamily: 'MiSans', fontSize: 14 };
+    const alias = { type: 'VARIABLE_ALIAS', id: 'VariableID:semLink/200:2' };
     const node = {
-      id: 'I1:1;2:3', name: '文字', type: 'TEXT', styles: { text: 'S:x' },
-      fills: [{ type: 'SOLID', color: red }],
-      boundVariables: { fills: [{ type: 'VARIABLE_ALIAS', id: 'VariableID:semLink/200:2' }] },
-      style: { fontFamily: 'MiSans', fontSize: 14, lineHeightPx: 20 },
+      id: '1:1', name: '文字', type: 'TEXT', style: base,
+      boundVariables: { fontSize: [alias] },
+      characterStyleOverrides: [0, 2, 3],
+      styleOverrideTable: {
+        1: { fontSize: 99 },
+        2: { fontFamily: 'MiSans', fontSize: 14 },
+        3: { fontSize: 20, boundVariables: { fontSize: alias } },
+      },
     };
-    const viaStyles = extractProperties(node, ctx({ overriddenFields: new Set(['styles']) }));
-    assert.deepEqual(viaStyles.map((p) => p.category), ['typography']);
-    const viaVariables = extractProperties(node, ctx({ overriddenFields: new Set(['boundVariables']) }));
-    assert.deepEqual(viaVariables.map((p) => [p.category, p.state]), [['text-color', 'hyperos']]);
+    const [prop] = extractProperties(node, ctx());
+    assert.equal(prop.state, 'hyperos');
+    assert.equal(prop.value, 'MiSans 14/auto + MiSans 20/auto');
   });
 
   it('formats translucent solid paints', () => {

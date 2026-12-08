@@ -73,8 +73,4 @@ describe('groupIssuesByFix', () => {
     assert.ok(groups.every((g) => g.state !== 'hyperos'));
   });
 
-  it('统计实例覆写数量', () => {
-    const [group] = groupIssuesByFix([issue({ fromInstanceOverride: true }), issue({ nodeId: '1:9' })]);
-    assert.equal(group.overrideCount, 1);
-  });
 });

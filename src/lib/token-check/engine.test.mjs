@@ -74,8 +74,9 @@ describe('exclusions', () => {
 
   it('summarizes exclusions by reason', () => {
     assert.deepEqual(report.exclusionSummary, {
+      'outside-board': { count: 0, nodeCount: 0 },
       'miuix-instance': { count: 1, nodeCount: 3 },
-      illustration: { count: 4, nodeCount: 6 },
+      illustration: { count: 8, nodeCount: 10 }, // 含「图文混排」里 4 个单独的路径矢量
       annotation: { count: 3, nodeCount: 3 },
       hidden: { count: 1, nodeCount: 2 },
     });
@@ -96,13 +97,9 @@ describe('exclusions', () => {
   });
 });
 
-describe('MIUIX instance overrides', () => {
-  it('counts only overridden fields and marks them', () => {
-    const insideInstance = props.filter((p) => p.nodeId.startsWith('I3:9;'));
-    assert.equal(insideInstance.length, 1);
-    assert.equal(insideInstance[0].field, 'fills[0]');
-    assert.equal(insideInstance[0].fromInstanceOverride, true);
-    assert.deepEqual(insideInstance[0].path, ['首页 Section', '首页', 'Button', 'bg']);
+describe('MIUIX instances', () => {
+  it('counts nothing inside MIUIX instances, overrides included', () => {
+    assert.ok(!props.some((p) => p.nodeId.startsWith('I3:9;')));
   });
 
   it('counts nothing inside the instance when the kit list is empty, and warns', async () => {
@@ -181,20 +178,20 @@ describe('properties and bindings', () => {
   });
 
   it('builds figma links with dashes', () => {
-    assert.equal(find('1:4', 'fills[0]').figmaUrl, `https://www.figma.com/design/${FILE}/?node-id=1-4`);
+    assert.equal(find('1:4', 'fills[0]').figmaUrl, `https://www.figma.com/design/${FILE}/x?node-id=1-4`);
   });
 });
 
 describe('coverage', () => {
   it('computes overall coverage', () => {
-    assert.deepEqual(report.coverage.overall, { total: 16, hyperos: 5, legacy: 0, other: 3, unbound: 8, rate: 5 / 16 });
-    assert.equal(report.issues.length, 11);
+    assert.deepEqual(report.coverage.overall, { total: 15, hyperos: 5, legacy: 0, other: 3, unbound: 7, rate: 5 / 15 });
+    assert.equal(report.issues.length, 10);
     assert.ok(report.issues.every((p) => p.state !== 'hyperos'));
   });
 
   it('computes coverage by category and tier', () => {
     const { byCategory, byTier } = report.coverage;
-    assert.deepEqual(byCategory.fill, { total: 4, hyperos: 1, legacy: 0, other: 0, unbound: 3, rate: 0.25 });
+    assert.deepEqual(byCategory.fill, { total: 3, hyperos: 1, legacy: 0, other: 0, unbound: 2, rate: 1 / 3 });
     assert.deepEqual(byCategory['text-color'], { total: 2, hyperos: 0, legacy: 0, other: 2, unbound: 0, rate: 0 });
     assert.deepEqual(byCategory.spacing, { total: 3, hyperos: 1, legacy: 0, other: 1, unbound: 1, rate: 1 / 3 });
     assert.deepEqual(byCategory.typography, { total: 4, hyperos: 2, legacy: 0, other: 0, unbound: 2, rate: 0.5 });
@@ -212,8 +209,16 @@ describe('coverage', () => {
     assert.equal(report.generatedAt, NOW.toISOString());
     assert.equal(report.library.fileName, snapshot.source.fileName);
     assert.equal(report.targets[0].nodeType, 'SECTION');
-    assert.equal(report.targets[0].coverage.total, 16);
-    assert.deepEqual(report.checksRun, ['reference-tier']);
+    assert.equal(report.targets[0].coverage.total, 15);
+    assert.deepEqual(report.checksRun, [
+      'dark-mode',
+      'color-role',
+      'color-override',
+      'reference-tier',
+      'spacing-role',
+      'radius-fit',
+      'type-scale',
+    ]);
   });
 
   it('dedupes overlapping targets in the overall coverage', async () => {
@@ -222,7 +227,7 @@ describe('coverage', () => {
     response.nodes['1:4'] = { ...response.nodes['1:2'], document: response.nodes['1:2'].document.children[1] };
     const r = await run({ targets: [target, inner], nodesResponses: { [FILE]: response } });
     assert.equal(r.targets.length, 2);
-    assert.equal(r.coverage.overall.total, 16);
+    assert.equal(r.coverage.overall.total, 15);
     assert.equal(r.findings.length, 1);
   });
 });
@@ -246,10 +251,10 @@ describe('errors and limits', () => {
     await assert.rejects(promise, (error) => isTokenCheckError(error) && error.code === code);
   };
 
-  it('rejects pages and documents', async () => {
-    const response = { nodes: { '0:1': { document: { id: '0:1', name: 'Page 1', type: 'CANVAS', children: [] } } } };
-    const page = { url: 'page-url', fileKey: FILE, nodeId: '0:1' };
-    await expectError(run({ targets: [page], nodesResponses: { [FILE]: response } }), 'unsupported-node-type');
+  it('rejects whole documents', async () => {
+    const response = { nodes: { '0:0': { document: { id: '0:0', name: 'Doc', type: 'DOCUMENT', children: [] } } } };
+    const doc = { url: 'doc-url', fileKey: FILE, nodeId: '0:0' };
+    await expectError(run({ targets: [doc], nodesResponses: { [FILE]: response } }), 'unsupported-node-type');
   });
 
   it('reports missing nodes', async () => {

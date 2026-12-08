@@ -4,6 +4,7 @@ import { Badge, type BadgeTone } from '@/components/arc/badge/badge';
 import { HoverCard } from '@/components/arc/hover-card/hover-card';
 import { Tooltip } from '@/components/arc/tooltip/tooltip';
 import { cn } from '@/lib/cn';
+import { tokenDisplay } from '@/lib/token-check/check-labels';
 import type { BindingState, CoverageStat, FindingSeverity } from '@/lib/token-check/types';
 import { formatRate, severityLabels, stateLabels } from './labels';
 
@@ -106,7 +107,7 @@ export const barStates: BindingState[] = ['hyperos', 'legacy', 'other', 'unbound
 
 /**
  * 四档堆叠比例条，全页唯一的彩色区域。颜色只是辅助，旁边始终有数字，读屏读 aria-label。
- * 传 onSelect 时，未覆盖的几段可以点，用来筛选问题清单；键盘和读屏走旁边的数量按钮，这里不进 Tab 序列。
+ * 传 onSelect 时，未覆盖的几段可以点，用来筛选待绑定列表；键盘和读屏走旁边的数量按钮，这里不进 Tab 序列。
  */
 export function CoverageBar({
   stat,
@@ -146,7 +147,7 @@ export function CoverageBar({
                   type="button"
                   tabIndex={-1}
                   aria-hidden
-                  title={`${stateLabels[state]} ${stat[state]} 处，点击筛选问题清单`}
+                  title={`${stateLabels[state]} ${stat[state]} 处，点击筛选待绑定列表`}
                   className={cn('tc-seg', `tc-seg--${state}`)}
                   style={{ width: pct(stat[state]) }}
                   onClick={() => onSelect(state)}
@@ -193,7 +194,7 @@ export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
   );
 }
 
-/** 「实例覆写」「疑似插图」这类说明性标签 */
+/** 「疑似插图」这类说明性标签 */
 export function Tag({ children }: { children: string }) {
   return (
     <Badge tone="neutral" size="sm" outline>
@@ -204,6 +205,19 @@ export function Tag({ children }: { children: string }) {
 
 export function RateText({ stat, className }: { stat: CoverageStat; className?: string }) {
   return <span className={cn('tabular-nums', className)}>{stat.total > 0 ? formatRate(stat.rate) : '—'}</span>;
+}
+
+/** Figma 标志（单色，跟随文字颜色），用来标明链接指向 Figma 文件 */
+export function FigmaMark({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 38 57" className={className} fill="currentColor">
+      <path d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0Z" />
+      <path d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0Z" />
+      <path d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19Z" />
+      <path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5Z" />
+      <path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5Z" />
+    </svg>
+  );
 }
 
 /** 「在 Figma 中打开」：中性色图标按钮，悬停才变蓝 */
@@ -230,14 +244,9 @@ export function nodeIdOf(nodeId: string | undefined, figmaUrl?: string) {
   return raw ? raw.replace('-', ':') : undefined;
 }
 
-/** 校样式的位置标注，如 2041:12。全页只有这里和色值用等宽字体 */
-export function NodeIdTag({ id }: { id?: string }) {
-  if (!id) return null;
-  return (
-    <span className="tc-node-id" aria-label={`节点 ${id}`}>
-      {id}
-    </span>
-  );
+/** 节点 id 对设计师没有意义，页面上不再展示；保留组件以免各处调用改动 */
+export function NodeIdTag(_props: { id?: string }) {
+  return null;
 }
 
 function shortenPath(parts: string[]) {
@@ -307,7 +316,7 @@ export function StateMark({ state }: { state: BindingState }) {
  * 悬停详情卡（Arc Hover Card）：默认只露出关键信息，处境与候选放在这里（内容见 DetailCards.tsx）。
  * 悬停 0.5 秒或键盘聚焦打开，Esc 关闭，触屏点按切换；指针可以移进卡片选中文字。
  * 触发器在折叠行按钮里时传 clickToOpen={false}，点击只负责展开。
- * 宽屏时卡片统一出现在问题清单右外侧（右侧栏区域），窄屏退回到行下方、贴列表左边缘。
+ * 宽屏时卡片统一出现在待绑定列表右外侧（右侧栏区域），窄屏退回到行下方、贴列表左边缘。
  */
 export function DetailTip({
   content,
@@ -333,5 +342,26 @@ export function DetailTip({
     >
       {children}
     </HoverCard>
+  );
+}
+
+const TOKEN_NAME = /(miuix_[A-Za-z0-9_]+)/;
+
+/** 去掉目录前缀后，把文本里的 Token 名（miuix_*）换成等宽字体；其余文字保持原样 */
+export function TokenText({ text }: { text: string }) {
+  return (
+    <>
+      {tokenDisplay(text)
+        .split(TOKEN_NAME)
+        .map((part, i) =>
+          i % 2 === 1 ? (
+            <code key={i} className="tc-token">
+              {part}
+            </code>
+          ) : (
+            part
+          ),
+        )}
+    </>
   );
 }

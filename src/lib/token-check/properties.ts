@@ -7,6 +7,7 @@ import type {
   FigmaNode,
   FigmaNodeEntry,
   FigmaPaint,
+  FigmaTypeStyle,
   FigmaVariableAlias,
 } from './figma-api-types';
 import { lookupLegacyVariable, lookupVariable, type LibraryIndex } from './library';
@@ -18,8 +19,6 @@ export type PropertyContext = {
   library: LibraryIndex;
   path: string[];
   figmaUrl: string;
-  /** MIUIX 实例内部节点：只统计这些被覆写的字段；正常节点为 undefined */
-  overriddenFields?: ReadonlySet<string>;
   /** 画板（模拟设备屏幕的顶层 Frame）：圆角是屏幕外形，不统计 */
   isArtboard?: boolean;
 };
@@ -38,25 +37,6 @@ const TYPOGRAPHY_VARIABLE_FIELDS = [
 ];
 const PADDING_FIELDS = ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'] as const;
 const RADIUS_FIELDS = ['cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius', 'rectangleCornerRadii'];
-
-/** overrides.overriddenFields 中的字段 → 受影响的属性类别 */
-const OVERRIDE_CATEGORIES: Record<string, PropertyCategory[]> = {
-  fills: ['fill', 'text-color'],
-  fillStyleId: ['fill', 'text-color'],
-  strokes: ['stroke'],
-  strokeStyleId: ['stroke'],
-  strokeWeight: ['stroke'],
-  textStyleId: ['typography'],
-  fontName: ['typography'],
-  ...Object.fromEntries(TYPOGRAPHY_VARIABLE_FIELDS.map((field) => [field, ['typography']])),
-  ...Object.fromEntries(RADIUS_FIELDS.map((field) => [field, ['radius']])),
-};
-
-const STYLE_KEY_CATEGORIES: Record<string, PropertyCategory[]> = {
-  fill: ['fill', 'text-color'],
-  stroke: ['stroke'],
-  text: ['typography'],
-};
 
 /* ---------- 绑定判定 ---------- */
 
@@ -93,6 +73,9 @@ function bindingFromStyle(styleId: string | undefined, ctx: PropertyContext): Bi
   if (style) return { state: 'hyperos', token: { name: style.name, kind: 'style' } };
   return { state: 'other' };
 }
+
+/** 越大越差，用于混合文字样式取最差的那段 */
+const BINDING_RANK: Record<Binding['state'], number> = { hyperos: 0, legacy: 1, other: 2, unbound: 3 };
 
 /** 优先级：hyperos > legacy > other；都没有为 unbound */
 function resolveBinding(...candidates: (Binding | null)[]): Binding {
@@ -144,12 +127,41 @@ export function formatPaint(paint: FigmaPaint): string {
 }
 
 function formatTypography(node: FigmaNode): string {
-  const style = node.style ?? {};
+  return formatTypeStyle(node.style ?? {});
+}
+
+function formatTypeStyle(style: FigmaTypeStyle): string {
   const family = style.fontFamily ?? '—';
   const weight = style.fontStyle ?? (style.fontWeight !== undefined ? String(style.fontWeight) : '');
   const size = style.fontSize !== undefined ? round(style.fontSize) : '—';
   const lineHeight = style.lineHeightPx !== undefined ? round(style.lineHeightPx) : 'auto';
   return `${family}${weight ? ` ${weight}` : ''} ${size}/${lineHeight}`;
+}
+
+/* ---------- 混合文字样式 ---------- */
+
+/** 会改变文字样式的字段；只改颜色等其他字段的分段不影响文字样式的判定 */
+const TYPE_STYLE_FIELDS = ['fontFamily', 'fontStyle', 'fontWeight', 'fontSize', 'lineHeightPx', 'letterSpacing'] as const;
+
+/**
+ * 文字图层里实际用到、且改了文字样式的分段（characterStyleOverrides 引用到的 styleOverrideTable 条目）。
+ * 返回合并主样式后的完整样式，以及该分段自身有没有变量绑定。
+ */
+function typographySegments(node: FigmaNode): { style: FigmaTypeStyle; aliases: FigmaVariableAlias[] }[] {
+  const table = node.styleOverrideTable;
+  if (!table) return [];
+  const used = new Set((node.characterStyleOverrides ?? []).filter((id) => id !== 0).map(String));
+  const base = node.style ?? {};
+  const segments: { style: FigmaTypeStyle; aliases: FigmaVariableAlias[] }[] = [];
+  for (const id of used) {
+    const override = table[id];
+    if (!override) continue;
+    const changed = TYPE_STYLE_FIELDS.some((field) => override[field] !== undefined && override[field] !== base[field]);
+    if (!changed) continue;
+    const aliases = TYPOGRAPHY_VARIABLE_FIELDS.flatMap((field) => collectAliases(override.boundVariables?.[field]));
+    segments.push({ style: { ...base, ...override }, aliases });
+  }
+  return segments;
 }
 
 /* ---------- 提取 ---------- */
@@ -172,37 +184,7 @@ function strokeWeightOf(node: FigmaNode): number {
   return individual ? Math.max(individual.top, individual.right, individual.bottom, individual.left) : 0;
 }
 
-/** 被覆写字段 → 允许统计的类别与间距字段 */
-function overrideScope(node: FigmaNode, fields: ReadonlySet<string>) {
-  const categories = new Set<PropertyCategory>();
-  const spacingFields = new Set<string>();
-  for (const field of fields) {
-    for (const category of OVERRIDE_CATEGORIES[field] ?? []) categories.add(category);
-    if (field === 'itemSpacing' || (PADDING_FIELDS as readonly string[]).includes(field)) spacingFields.add(field);
-    if (field === 'styles') {
-      for (const styleKey of Object.keys(node.styles ?? {})) {
-        for (const category of STYLE_KEY_CATEGORIES[styleKey] ?? []) categories.add(category);
-      }
-    }
-    if (field === 'boundVariables') {
-      for (const [key, value] of Object.entries(node.boundVariables ?? {})) {
-        if (!collectAliases(value).length) continue;
-        if (key === 'fills') ['fill', 'text-color'].forEach((c) => categories.add(c as PropertyCategory));
-        else if (key === 'strokes') categories.add('stroke');
-        else if (/Radius$/.test(key)) categories.add('radius');
-        else if (key === 'itemSpacing' || (PADDING_FIELDS as readonly string[]).includes(key)) spacingFields.add(key);
-        else if (TYPOGRAPHY_VARIABLE_FIELDS.includes(key)) categories.add('typography');
-      }
-    }
-  }
-  return { categories, spacingFields };
-}
-
 export function extractProperties(node: FigmaNode, ctx: PropertyContext): BindableProperty[] {
-  const scope = ctx.overriddenFields ? overrideScope(node, ctx.overriddenFields) : null;
-  const allows = (category: PropertyCategory) => !scope || scope.categories.has(category);
-  const allowsSpacing = (field: string) => !scope || scope.spacingFields.has(field);
-
   const props: BindableProperty[] = [];
   const bound = node.boundVariables ?? {};
   const styles = node.styles ?? {};
@@ -218,7 +200,6 @@ export function extractProperties(node: FigmaNode, ctx: PropertyContext): Bindab
       figmaUrl: ctx.figmaUrl,
     };
     if (binding.token) prop.token = binding.token;
-    if (scope) prop.fromInstanceOverride = true;
     props.push(prop);
   };
 
@@ -228,7 +209,7 @@ export function extractProperties(node: FigmaNode, ctx: PropertyContext): Bindab
 
   // fill / text-color
   const fillCategory: PropertyCategory = isText ? 'text-color' : 'fill';
-  if (!isSection && allows(fillCategory)) {
+  if (!isSection) {
     (node.fills ?? []).forEach((paint, index) => {
       if (!isPaintVisible(paint) || !isColorPaint(paint)) return;
       const binding = resolveBinding(
@@ -240,7 +221,7 @@ export function extractProperties(node: FigmaNode, ctx: PropertyContext): Bindab
   }
 
   // stroke
-  if (!isSection && allows('stroke') && strokeWeightOf(node) > 0) {
+  if (!isSection && strokeWeightOf(node) > 0) {
     (node.strokes ?? []).forEach((paint, index) => {
       if (!isPaintVisible(paint) || !isColorPaint(paint)) return;
       const binding = resolveBinding(
@@ -252,14 +233,19 @@ export function extractProperties(node: FigmaNode, ctx: PropertyContext): Bindab
   }
 
   // typography
-  if (isText && allows('typography')) {
+  if (isText) {
     const aliases = TYPOGRAPHY_VARIABLE_FIELDS.flatMap((field) => collectAliases(bound[field]));
-    const binding = resolveBinding(bindingFromStyle(styles.text, ctx), bindingFromVariables(aliases, ctx));
-    push('typography', 'text', formatTypography(node), binding);
+    const main = resolveBinding(bindingFromStyle(styles.text, ctx), bindingFromVariables(aliases, ctx));
+    // 混合样式仍算一项，取最差的那段：任何一段改了文字样式却没绑定，整个图层就算未绑定
+    const segments = typographySegments(node);
+    const segmentBindings = segments.map((segment) => resolveBinding(bindingFromVariables(segment.aliases, ctx)));
+    const binding = [main, ...segmentBindings].reduce((worst, next) => (BINDING_RANK[next.state] > BINDING_RANK[worst.state] ? next : worst));
+    const values = [...new Set([formatTypography(node), ...segments.map((segment) => formatTypeStyle(segment.style))])];
+    push('typography', 'text', values.join(' + '), binding);
   }
 
   // radius：画板圆角模拟的是设备屏幕外形，不属于界面内容
-  if (!isText && !ctx.isArtboard && allows('radius')) {
+  if (!isText && !ctx.isArtboard) {
     const corners = node.rectangleCornerRadii;
     const hasCorners = !!corners?.some((value) => value > 0);
     if ((node.cornerRadius ?? 0) > 0 || hasCorners) {
@@ -287,7 +273,6 @@ export function extractProperties(node: FigmaNode, ctx: PropertyContext): Bindab
     }
     for (const field of PADDING_FIELDS) if ((node[field] ?? 0) !== 0) spacingFields.push(field);
     for (const field of spacingFields) {
-      if (!allowsSpacing(field)) continue;
       const value = node[field as 'itemSpacing'] ?? 0;
       push('spacing', field, round(value), resolveBinding(bindingFromVariables(collectAliases(bound[field]), ctx)));
     }

@@ -1,43 +1,25 @@
 'use client';
 
+import { Accordion } from '@/components/arc/accordion/accordion';
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { groupFindings, uiCount } from '@/lib/token-check/finding-groups';
 import { groupIssuesByFix } from '@/lib/token-check/fix-groups';
-import {
-  applyWaivers,
-  diffRuns,
-  historyKey,
-  recordRun,
-  snapshotOf,
-  type RunDiff,
-} from '@/lib/token-check/review-state';
+import { applyWaivers } from '@/lib/token-check/review-state';
 import type { TokenCheckReport } from '@/lib/token-check/types';
 import { AccuracySection, Appendix } from './ChecksSections';
 import { Distribution, Verdict } from './CoverageSections';
 import { ExportActions } from './ExportActions';
-import { IssueList, type FixFocusRequest, type StateFilterRequest } from './IssueList';
-import { formatDateTime, formatRate } from './labels';
+import { IssueList, type StateFilterRequest } from './IssueList';
+import { formatRate } from './labels';
 import { CoverageBar } from './primitives';
-import { readHistory, useWaivers, writeHistory } from './review-store';
-
-/** 与同一组检查目标的上一次结果对比；只在浏览器里记录 */
-function useRunDiff(raw: TokenCheckReport) {
-  const [diff, setDiff] = useState<RunDiff | null>(null);
-  useEffect(() => {
-    const key = historyKey(raw);
-    const current = snapshotOf(raw);
-    const history = recordRun(readHistory(key), current);
-    writeHistory(key, history);
-    setDiff(diffRuns(history, current));
-  }, [raw]);
-  return diff;
-}
+import { useWaivers } from './review-store';
 
 type Anchor = { id: string; label: string; count?: number };
 
 /** PillNav（fixed）下沿，scroll-spy 的观察带从这里开始 */
 const NAV_CLEAR = 72;
 
-const sectionIds = ['tc-verdict', 'tc-issues', 'tc-accuracy', 'tc-distribution', 'tc-appendix'];
+const sectionIds = ['tc-verdict', 'tc-issues', 'tc-accuracy'];
 
 function useActiveSection(ids: string[]) {
   const [active, setActive] = useState(ids[0]);
@@ -101,16 +83,15 @@ function useActiveSection(ids: string[]) {
 }
 
 /**
- * 报告 = 一份校样：正文按「结论 → 批注（问题清单、准确性）→ 分布 → 校对说明」排列；
+ * 报告 = 一份校样：正文按「结论 → 批注（待绑定评估、准确性评估）→ 分布与校对说明（默认收起）」排列；
  * 宽屏右侧是固定的页边栏（覆盖率小计、目录、导出），窄屏收到正文上方。
  */
 export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: TokenCheckReport }>(
   function TokenCheckReportView({ report: raw }, headingRef) {
     const [waivers, setWaived] = useWaivers();
     const { report, waived } = useMemo(() => applyWaivers(raw, waivers), [raw, waivers]);
-    const diff = useRunDiff(raw);
     const fixes = useMemo(() => groupIssuesByFix(report.issues), [report.issues]);
-    const [focusRequest, setFocusRequest] = useState<FixFocusRequest>();
+    const findingCount = useMemo(() => uiCount(groupFindings(report.findings)), [report.findings]);
     const [filterRequest, setFilterRequest] = useState<StateFilterRequest>();
     const filterState = useCallback(
       (state: StateFilterRequest['state']) => {
@@ -121,10 +102,8 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
 
     const anchors: Anchor[] = [
       { id: 'tc-verdict', label: '结论' },
-      { id: 'tc-issues', label: '问题清单', count: fixes.length },
-      { id: 'tc-accuracy', label: '准确性检查', count: report.findings.length },
-      { id: 'tc-distribution', label: '分布' },
-      { id: 'tc-appendix', label: '校对说明', count: waived.length > 0 ? waived.length : undefined },
+      { id: 'tc-issues', label: '待绑定评估', count: fixes.length },
+      { id: 'tc-accuracy', label: '准确性评估', count: findingCount },
     ];
     const [active, setActive] = useActiveSection(sectionIds);
 
@@ -142,26 +121,27 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
       [setActive],
     );
 
-    const focusFix = useCallback(
-      (key: string) => {
-        setFocusRequest((prev) => ({ key, seq: (prev?.seq ?? 0) + 1 }));
-        setActive('tc-issues');
-      },
-      [setActive],
-    );
 
     const { overall } = report.coverage;
 
+    // 分布和校对说明是辅助核对的信息，默认收起；从结论区点「在校对说明里查看」时先展开再定位
+    const [notesOpen, setNotesOpen] = useState(false);
+    const showWaived = useCallback(() => {
+      setNotesOpen(true);
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document.getElementById('tc-waived')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }),
+        ),
+      );
+    }, []);
+
     return (
       <article aria-labelledby="tc-report-title" className="tc-report">
-        <header className="tc-report-head">
-          <h2 id="tc-report-title" ref={headingRef} tabIndex={-1} className="tc-report-heading">
-            {report.targets.length === 1 ? report.targets[0].nodeName : `${report.targets.length} 个检查目标`}
-          </h2>
-          <p className="tc-meta mt-1 tabular-nums">
-            {formatDateTime(report.generatedAt)} 生成 · 对照 {report.library.fileName}
-          </p>
-        </header>
+        {/* 检查目标已在上方输入行列出，标题只留给读屏和检查完成后的焦点定位 */}
+        <h2 id="tc-report-title" ref={headingRef} tabIndex={-1} className="sr-only">
+          {report.targets.length === 1 ? report.targets[0].nodeName : `${report.targets.length} 个检查目标`}
+        </h2>
 
         <aside className="tc-aside" aria-label="报告页边栏">
           <div className="tc-aside-inner">
@@ -202,21 +182,36 @@ export const TokenCheckReportView = forwardRef<HTMLHeadingElement, { report: Tok
             report={report}
             fixes={fixes}
             waivedCount={waived.length}
-            diff={diff}
-            onFocusFix={focusFix}
             onFilterState={filterState}
+            onShowWaived={showWaived}
           />
           <IssueList
             report={report}
             fixes={fixes}
-            focusRequest={focusRequest}
             filterRequest={filterRequest}
             onWaive={setWaived}
             waivedCount={waived.length}
           />
           <AccuracySection report={report} />
-          <Distribution report={report} />
-          <Appendix report={report} waived={waived} onWaive={setWaived} />
+          <Accordion
+            className="tc-notes"
+            value={notesOpen ? 0 : -1}
+            instant
+            onValueChange={(index) => setNotesOpen(index === 0)}
+            items={[
+              {
+                id: 'notes',
+                title: '分布与校对说明',
+                meta: waived.length > 0 ? `${waived.length} 处有意保留` : undefined,
+                content: (
+                  <div className="tc-notes-body">
+                    <Distribution report={report} />
+                    <Appendix report={report} waived={waived} onWaive={setWaived} />
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
       </article>
     );

@@ -12,8 +12,9 @@ import type {
   TokenCheckResponse,
 } from '@/lib/token-check/types';
 import { errorMessages } from './labels';
-import { NodeIdTag, Panel } from './primitives';
+import { FigmaMark, NodeIdTag, Panel } from './primitives';
 import { TokenCheckReportView } from './TokenCheckReportView';
+import { SampleFinding } from './SampleFinding';
 import { UrlInputForm } from './UrlInputForm';
 
 type CheckError = { code: TokenCheckErrorCode | 'network'; detail?: string; url?: string };
@@ -80,7 +81,10 @@ function CheckedBar({
         <ul>
           {report.targets.map((t) => (
             <li key={t.target.url}>
-              <a href={t.target.url} target="_blank" rel="noopener noreferrer" className="tc-checked-link">
+              <a href={t.target.url} target="_blank" rel="noopener noreferrer" className="tc-checked-link"
+                aria-label={`在 Figma 中打开「${t.nodeName}」（新窗口）`}
+              >
+                <FigmaMark className="tc-checked-figma" />
                 {t.nodeName}
               </a>
               <NodeIdTag id={t.target.nodeId} />
@@ -219,14 +223,20 @@ export function TokenCheckApp({
           onRerun={() => run(targetUrls(state.report))}
         />
       ) : (
-        <UrlInputForm
-          value={input}
-          onChange={setInput}
-          loading={loading}
-          onSubmit={run}
-          onCancel={cancel}
-          onBack={lastReport && state.status !== 'loading' ? backToReport : undefined}
-        />
+        <div className="resources-grid-frame tc-compose-frame">
+          <span aria-hidden className="resources-grid-cross resources-grid-cross--tl" />
+          <span aria-hidden className="resources-grid-cross resources-grid-cross--tr" />
+          <span aria-hidden className="resources-grid-cross resources-grid-cross--bl" />
+          <span aria-hidden className="resources-grid-cross resources-grid-cross--br" />
+          <UrlInputForm
+            value={input}
+            onChange={setInput}
+            loading={loading}
+            onSubmit={run}
+            onCancel={cancel}
+            onBack={lastReport && state.status !== 'loading' ? backToReport : undefined}
+          />
+        </div>
       )}
 
       <div aria-live="polite" className="sr-only">
@@ -235,11 +245,12 @@ export function TokenCheckApp({
       </div>
 
       {state.status === 'idle' || (state.status === 'done' && editing) ? (
-        <ul className="tc-scope" aria-label="检查范围">
-          <li>统计颜色、文字样式、圆角、间距是否绑定了 HyperOS Design Token</li>
-          <li>自动排除 MIUIX 组件实例、插图与矢量、标注和交互说明</li>
-          <li>列出每一处没绑定的值，以及在 Figma 里的位置</li>
-        </ul>
+        <section className="tc-about" aria-labelledby="tc-about-title">
+          <h2 id="tc-about-title" className="tc-about-title">
+            检查完会看到
+          </h2>
+          <SampleFinding />
+        </section>
       ) : null}
 
       {loading ? (

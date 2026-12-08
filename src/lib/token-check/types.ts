@@ -95,8 +95,6 @@ export type BindableProperty = {
   /** state = 'hyperos' 时的 Token / 样式信息 */
   /** state = 'hyperos' 或 'legacy' 时的 Token / 样式信息；legacy 时 collection 为旧集合名 */
   token?: { name: string; tier?: TokenTier; kind: 'variable' | 'style'; collection?: string };
-  /** 位于 MIUIX 实例内、但被覆写的属性 */
-  fromInstanceOverride?: boolean;
   figmaUrl: string;
   /** 所属检查目标在 report.targets 中的下标（引擎填充） */
   targetIndex?: number;
@@ -105,6 +103,7 @@ export type BindableProperty = {
 /* ---------- 排除 ---------- */
 
 export type ExclusionReason =
+  | 'outside-board' // 整页 / Section / 展板里画板外的标题、说明、分隔线、组件定义区
   | 'miuix-instance' // MIUIX UI Kit 组件实例（未覆写部分）
   | 'illustration' // 自绘矢量、插图、图片
   | 'annotation' // 标注、交互说明、Section 内游离说明
@@ -153,6 +152,19 @@ export type Finding = {
   figmaUrl: string;
   /** 所属检查目标在 report.targets 中的下标（引擎填充） */
   targetIndex?: number;
+  /** 点位配图：所在屏幕和图层在屏幕里的位置（引擎填充；旧报告没有） */
+  preview?: FindingPreview;
+};
+
+export type FindingPreview = {
+  fileKey: string;
+  /** 被渲染的屏幕（最外层 Frame） */
+  screenId: string;
+  /** 设计稿版本（/nodes 响应的 lastModified）；改稿后配图缓存随之失效 */
+  version?: string;
+  screen: { width: number; height: number };
+  /** 图层相对屏幕左上角的外接框 */
+  box: { x: number; y: number; width: number; height: number };
 };
 
 /* ---------- 报告 ---------- */

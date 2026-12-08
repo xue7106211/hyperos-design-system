@@ -1,6 +1,8 @@
 /**
  * 把检查报告导出为中文 Markdown。
  */
+import { checkLabelOf, findingFieldLabel, tokenDisplay } from './check-labels';
+import { groupFindings, uiCount } from './finding-groups';
 import type {
   BindableProperty,
   BindingState,
@@ -30,6 +32,7 @@ export const STATE_LABELS: Record<BindingState, string> = {
 };
 
 export const EXCLUSION_LABELS: Record<ExclusionReason, string> = {
+  'outside-board': '画板外的说明与标注',
   'miuix-instance': 'MIUIX 组件实例',
   illustration: '插图 / 矢量 / 图片',
   annotation: '标注说明',
@@ -89,7 +92,7 @@ export function reportToMarkdown(
   push('# Figma Token 绑定检查报告', '');
   push(`- 生成时间：${formatDate(report.generatedAt)}`);
   push(`- Token 库：${report.library.fileName}（快照导出于 ${formatDate(report.library.exportedAt)}）`);
-  push(`- 准确性检查：${report.checksRun.length ? report.checksRun.join('、') : '无'}`, '');
+  push(`- 准确性评估：${report.checksRun.length ? report.checksRun.map(checkLabelOf).join('、') : '无'}`, '');
 
   if (report.warnings.length) {
     push('> **提示**', ...report.warnings.map((warning) => `> - ${warning}`), '');
@@ -143,13 +146,12 @@ export function reportToMarkdown(
   }
 
   // 问题清单
-  push(`## 问题清单（${report.issues.length}）`, '');
+  push(`## 待绑定评估（${report.issues.length}）`, '');
   if (report.issues.length) {
     push('| 图层 | 类别 | 字段 | 状态 | 当前值 |', '| --- | --- | --- | --- | --- |');
     for (const issue of report.issues) {
-      const suffix = issue.fromInstanceOverride ? '（实例覆写）' : '';
       push(
-        `| ${link(cell(issue.path.join(' / ')), issue.figmaUrl)} | ${CATEGORY_LABELS[issue.category]}${suffix} | \`${cell(issue.field)}\` | ${STATE_LABELS[issue.state]} | ${cell(issue.value)}${issue.state === 'legacy' && issue.token ? `（${cell(`${issue.token.collection} / ${issue.token.name}`)}）` : ''} |`,
+        `| ${link(cell(issue.path.join(' / ')), issue.figmaUrl)} | ${CATEGORY_LABELS[issue.category]} | \`${cell(issue.field)}\` | ${STATE_LABELS[issue.state]} | ${cell(issue.value)}${issue.state === 'legacy' && issue.token ? `（${cell(tokenDisplay(issue.token.name))}）` : ''} |`,
       );
     }
   } else {
@@ -169,13 +171,23 @@ export function reportToMarkdown(
   }
 
   // 准确性发现
-  push(`## 准确性发现（${report.findings.length}）`, '');
+  const findingSections = groupFindings(report.findings);
+  const findingTotal = uiCount(findingSections);
+  const layerNote = findingTotal < report.findings.length ? `，共 ${report.findings.length} 个图层` : '';
+  push(`## 准确性发现（${findingTotal} 处${layerNote}）`, '');
   if (report.findings.length) {
     push('| 图层 | 级别 | 检查 | 字段 | 说明 | 当前 Token | 建议 |', '| --- | --- | --- | --- | --- | --- | --- |');
-    for (const finding of report.findings) {
-      push(
-        `| ${link(cell(finding.path.join(' / ')), finding.figmaUrl)} | ${SEVERITY_LABELS[finding.severity]} | ${finding.checkId} | \`${cell(finding.field)}\` | ${cell(finding.message)} | ${cell(finding.current)} | ${cell(finding.suggestion)} |`,
-      );
+    // 同类 UI（同一问题、名字路径相同的多个实例）只列一行，注明处数
+    for (const section of findingSections) {
+      for (const group of section.groups) {
+        for (const ui of group.ui) {
+          const finding = ui.representative;
+          const layer = ui.findings.length > 1 ? `${finding.path.join(' / ')}（同类 UI 共 ${ui.findings.length} 处）` : finding.path.join(' / ');
+          push(
+        `| ${link(cell(layer), finding.figmaUrl)} | ${SEVERITY_LABELS[finding.severity]} | ${checkLabelOf(finding.checkId)} | ${cell(findingFieldLabel(finding.field))} | ${cell(finding.message)} | ${cell(finding.current && tokenDisplay(finding.current))} | ${cell(finding.suggestion && tokenDisplay(finding.suggestion))} |`,
+          );
+        }
+      }
     }
   } else {
     push('没有发现准确性问题。');

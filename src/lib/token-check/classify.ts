@@ -59,7 +59,9 @@ export function subtreeStats(node: FigmaNode, cache: StatsCache): SubtreeStats {
       if (PATH_VECTOR_TYPES.has(node.type)) stats.pathVectors += 1;
     } else if (node.type === 'TEXT') stats.texts += 1;
     else if (!CONTAINER_TYPES.has(node.type) && !node.children?.length) stats.others += 1;
-    for (const child of node.children ?? []) {
+    // 布尔运算是一个整体图形：子图层只是运算的原料，不单独计数
+    const children = node.type === 'BOOLEAN_OPERATION' ? [] : (node.children ?? []);
+    for (const child of children) {
       const sub = subtreeStats(child, cache);
       stats.vectors += sub.vectors;
       stats.pathVectors += sub.pathVectors;
@@ -98,11 +100,21 @@ export function miuixInstanceDetail(
   const component = entry.components?.[node.componentId];
   if (!component) return null;
   const set = component.componentSetId ? entry.componentSets?.[component.componentSetId] : undefined;
+  const label = set ? `${set.name} / ${component.name}` : component.name;
   if (kitKeys.has(component.key) || (set && kitKeys.has(set.key))) {
-    const label = set ? `${set.name} / ${component.name}` : component.name;
     return `MIUIX 组件实例：${label}`;
   }
+  // 特例：部分稿子里的状态栏来自已失效的旧库，key 对不上 Kit，按组件名认定
+  if (isStatusBarName(set?.name) || isStatusBarName(component.name)) {
+    return `MIUIX 组件实例（按名称「状态栏」认定）：${label}`;
+  }
   return null;
+}
+
+function isStatusBarName(name: string | undefined): boolean {
+  if (!name) return false;
+  const trimmed = name.trim();
+  return trimmed === '状态栏' || trimmed.startsWith('状态栏/');
 }
 
 export function classifyNode(node: FigmaNode, ctx: ClassifyContext): Classification {
@@ -125,16 +137,26 @@ export function classifyNode(node: FigmaNode, ctx: ClassifyContext): Classificat
   if (miuix) return { kind: 'excluded', reason: 'miuix-instance', detail: miuix };
 
   if (!ctx.isRoot) {
+    // 布尔运算（Union / Subtract 等）几乎只用来拼自绘图标，比如两个旋转矩形合成的关闭图标。
+    // 它的子图层只是运算原料，填充不会单独显示，整体按插图排除
+    if (node.type === 'BOOLEAN_OPERATION') {
+      return { kind: 'excluded', reason: 'illustration', detail: '布尔运算组合的自绘图形' };
+    }
     const stats = subtreeStats(node, ctx.statsCache);
     // 纯矢量子树：路径类矢量要占一半以上，且没有自动布局，避免把形状拼出的控件当成插图
     if (
       stats.texts === 0 &&
       stats.others === 0 &&
-      stats.vectors >= 2 &&
+      // 单个矢量也算：只要它是路径类（单路径图标），基础形状单独出现仍按 UI 统计
+      (stats.vectors >= 2 || stats.pathVectors === 1) &&
       stats.pathVectors * 2 >= stats.vectors &&
       stats.autoLayouts === 0
     ) {
-      return { kind: 'excluded', reason: 'illustration', detail: `由 ${stats.vectors} 个矢量图层组成，不含文字` };
+      return {
+        kind: 'excluded',
+        reason: 'illustration',
+        detail: stats.vectors === 1 ? '单个路径矢量，不含文字' : `由 ${stats.vectors} 个矢量图层组成，不含文字`,
+      };
     }
     if (node.fills?.some((paint) => paint.type === 'IMAGE' && paint.visible !== false)) {
       return { kind: 'excluded', reason: 'illustration', detail: '含图片填充' };

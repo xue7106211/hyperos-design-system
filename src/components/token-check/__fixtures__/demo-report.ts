@@ -155,7 +155,6 @@ const settingsIssues: BindableProperty[] = [
     field: 'fills[0]',
     state: 'unbound',
     value: '#3482FF',
-    fromInstanceOverride: true,
   }),
   issue({
     fileKey: SETTINGS_KEY,
@@ -249,7 +248,6 @@ const notifyIssues: BindableProperty[] = [
     field: 'cornerRadius',
     state: 'unbound',
     value: '16',
-    fromInstanceOverride: true,
   }),
 ];
 
@@ -346,6 +344,57 @@ const findings: Finding[] = [
     current: 'miuix_ref_color_blue_100',
     confidence: 1,
     figmaUrl: figmaUrl(NOTIFY_KEY, '3102:7'),
+  },
+  {
+    checkId: 'dark-mode',
+    severity: 'error',
+    nodeId: '2041:31',
+    nodeName: '标题',
+    path: [settingsRoot, '列表', '列表项 / WLAN', '标题'],
+    field: 'dark-contrast',
+    message:
+      '深色下文字几乎看不见：亮色 15.3:1，深色 1.1:1（需要 4.5:1）。文字用的是写死的颜色，背后是miuix_sys_color_bg_layout_white_page，两者在深色下没有一起变化。深色下文字 #000000，背景 #000000。',
+    suggestion: '文字和背后的表面都绑定会随深浅色变化的 Semantic Token',
+    confidence: 1,
+    figmaUrl: figmaUrl(SETTINGS_KEY, '2041:31'),
+  },
+  {
+    checkId: 'color-role',
+    severity: 'warning',
+    nodeId: '3102:21',
+    nodeName: '弹窗',
+    path: [notifyRoot, '弹窗'],
+    field: 'fills[0]',
+    message: 'fill Token 用于按钮、开关等实体表面。弹窗、浮窗、抽屉、菜单、页面这类承载层的背景请用 bg Token。',
+    current: 'fill/default/miuix_sys_color_fill_primary_enabled',
+    confidence: 0.7,
+    figmaUrl: figmaUrl(NOTIFY_KEY, '3102:21'),
+  },
+  {
+    checkId: 'color-override',
+    severity: 'warning',
+    nodeId: '2041:77',
+    nodeName: '按钮 / 禁用',
+    path: [settingsRoot, '底部', '按钮 / 禁用'],
+    field: 'opacity',
+    message:
+      '图层不透明度是 40%，叠在已绑定的 Token 颜色上，画面颜色已经不是 Token 的值，深色下偏差更明显。禁用等状态请改用对应状态的 Token（如 *_disabled）。',
+    current: 'button/miuix_comp_button_color_fill_primary_enabled',
+    confidence: 1,
+    figmaUrl: figmaUrl(SETTINGS_KEY, '2041:77'),
+  },
+  {
+    checkId: 'spacing-role',
+    severity: 'warning',
+    nodeId: '2041:40',
+    nodeName: '列表项 / WLAN',
+    path: [settingsRoot, '列表', '列表项 / WLAN'],
+    field: 'itemSpacing',
+    message: '子元素之间的间距应使用 gap Token，这里用了 padding（内边距）。',
+    current: 'padding/horizontal/control/miuix_sys_space_control_padding_horizontal_lg',
+    suggestion: 'gap/horizontal/miuix_sys_space_gap_horizontal_md',
+    confidence: 1,
+    figmaUrl: figmaUrl(SETTINGS_KEY, '2041:40'),
   },
 ];
 
@@ -471,6 +520,7 @@ export const demoReport: TokenCheckReport = {
   issues,
   exclusions,
   exclusionSummary: {
+    'outside-board': { count: 0, nodeCount: 0 },
     'miuix-instance': { count: 5, nodeCount: 58 },
     illustration: { count: 3, nodeCount: 30 },
     annotation: { count: 2, nodeCount: 13 },
@@ -478,6 +528,6 @@ export const demoReport: TokenCheckReport = {
   },
   uncertain,
   findings,
-  checksRun: ['reference-tier'],
+  checksRun: ['dark-mode', 'color-role', 'color-override', 'reference-tier', 'spacing-role', 'radius-fit', 'type-scale'],
   warnings: ['「通知中心 · 卡片」有 2 个混合文字样式的图层，第一期按主样式统计。'],
 };

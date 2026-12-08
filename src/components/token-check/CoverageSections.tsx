@@ -1,9 +1,7 @@
-import { ArrowDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/arc/alert/alert";
 import { cn } from "@/lib/cn";
-import { rankFixesByImpact, type FixGroup } from "@/lib/token-check/fix-groups";
-import { fixGain, type RunDiff } from "@/lib/token-check/review-state";
+import type { FixGroup } from "@/lib/token-check/fix-groups";
 import type {
   BindingState,
   CoverageStat,
@@ -13,7 +11,6 @@ import {
   categoryLabels,
   categoryOrder,
   formatDateTime,
-  formatGain,
   formatRate,
   stateLabels,
   tierLabels,
@@ -26,15 +23,12 @@ import {
   LegendDot,
   NodeIdTag,
   RateText,
-  Section,
-  ValueText,
 } from "./primitives";
 
 function share(n: number, total: number) {
   return total > 0 ? formatRate(n / total) : "—";
 }
 
-const TOP_FIXES = 3;
 
 type PendingState = Exclude<BindingState, "hyperos">;
 
@@ -81,52 +75,26 @@ function joinParts(parts: ReactNode[]) {
   ));
 }
 
-function DiffLine({ diff, waived }: { diff: RunDiff; waived: boolean }) {
-  const when = formatDateTime(diff.previousAt);
-  const rate =
-    diff.rateDelta === null || Math.abs(diff.rateDelta) < 0.05
-      ? null
-      : `覆盖率 ${diff.rateDelta > 0 ? "+" : "−"}${Math.abs(
-          diff.rateDelta
-        ).toFixed(1)} 个百分点`;
-  let text: string;
-  if (diff.pendingDelta < 0)
-    text = `比上次检查（${when}）少了 ${-diff.pendingDelta} 处待改`;
-  else if (diff.pendingDelta > 0)
-    text = `比上次检查（${when}）多了 ${diff.pendingDelta} 处待改`;
-  else text = `待改处数和上次检查（${when}）相同`;
-  return (
-    <p className={cn("tc-diff", diff.pendingDelta < 0 && "tc-diff--better")}>
-      {text}
-      {rate ? `，${rate}` : ""}
-      {waived ? "（按检查结果计，不扣除有意保留）" : ""}
-    </p>
-  );
-}
-
 /**
- * 结论：报告第一屏唯一的「亮处」。覆盖率大数字 + 四档比例条 + 一句交接备注 + 先改这几处。
- * 四档的数量和占比只在这里完整列一次；未覆盖的几档可以点，直接筛选问题清单。
+ * 结论：报告第一屏唯一的「亮处」。覆盖率大数字 + 四档比例条 + 一句交接备注。
+ * 四档的数量和占比只在这里完整列一次；未覆盖的几档可以点，直接筛选待绑定列表。
  */
 export function Verdict({
   report,
   fixes,
   waivedCount,
-  diff,
-  onFocusFix,
   onFilterState,
+  onShowWaived,
 }: {
   report: TokenCheckReport;
   fixes: FixGroup[];
   waivedCount: number;
-  diff: RunDiff | null;
-  onFocusFix: (key: string) => void;
   onFilterState: (state: PendingState) => void;
+  onShowWaived: () => void;
 }) {
   const { overall } = report.coverage;
   const pending = overall.total - overall.hyperos;
   const clear = overall.total > 0 && pending === 0;
-  const top = rankFixesByImpact(fixes).slice(0, TOP_FIXES);
 
   return (
     <section
@@ -162,20 +130,19 @@ export function Verdict({
                 {formatDateTime(report.generatedAt)} 检查
               </p>
             </>
-          ) : (
-            <p className="tc-verdict-sentence">
-              <b>{overall.total}</b> 处可绑定的值里，<b>{overall.hyperos}</b>{" "}
-              处已绑定 HyperOS Token；另外{" "}
-              {joinParts(pendingParts(overall).map((p) => p.text))}
-              。相同的值合并后，共 <b>{fixes.length}</b> 处要改
-            </p>
-          )}
-          {diff ? <DiffLine diff={diff} waived={waivedCount > 0} /> : null}
+          ) : null}
           {waivedCount > 0 ? (
             <p className="tc-meta">
               另有 <span className="tabular-nums">{waivedCount}</span>{" "}
               处标为有意保留，不计入覆盖率，
-              <a href="#tc-waived" className="tc-text-link">
+              <a
+                href="#tc-waived"
+                className="tc-text-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onShowWaived();
+                }}
+              >
                 在校对说明里查看
               </a>
             </p>
@@ -212,7 +179,7 @@ export function Verdict({
                     <button
                       type="button"
                       className="tc-state-button"
-                      aria-label={`${stateLabels[state]} ${overall[state]} 处，筛选问题清单`}
+                      aria-label={`${stateLabels[state]} ${overall[state]} 处，筛选待绑定列表`}
                       onClick={() => onFilterState(state as PendingState)}
                     >
                       {value}
@@ -241,58 +208,25 @@ export function Verdict({
         </Alert>
       ) : null}
 
-      {top.length > 0 ? (
-        <div className="tc-top-fixes">
-          <h3 className="tc-subtitle">先改这几处</h3>
-          <p className="tc-section-desc">按改完后覆盖率能提升多少排序</p>
-          <ol>
-            {top.map((fix) => (
-              <li key={fix.key}>
-                <button
-                  type="button"
-                  className="tc-top-fix"
-                  onClick={() => onFocusFix(fix.key)}
-                >
-                  <span className="tc-top-fix-value">
-                    <ValueText value={fix.value} />
-                  </span>
-                  <span className="tc-top-fix-meta">
-                    {categoryLabels[fix.category]} · {fix.issues.length} 处
-                  </span>
-                  <span className="tc-top-fix-count">
-                    <span>
-                      {formatGain(fixGain(fix.issues.length, overall.total))}
-                      <span className="tc-top-fix-unit"> 个百分点</span>
-                    </span>
-                    <ArrowDown
-                      aria-hidden
-                      className="size-4"
-                      strokeWidth={1.5}
-                    />
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : null}
     </section>
   );
 }
 
-/** 分布：按类别、按检查目标两张表，外加已绑定 Token 的层级 */
+/**
+ * 分布：按类别、按检查目标两张表，外加已绑定 Token 的层级。
+ * 只是辅助核对的数据，和校对说明一样用页底小字样式，不再占正文区块。
+ */
 export function Distribution({ report }: { report: TokenCheckReport }) {
   const { byCategory, byTier } = report.coverage;
   const tierTotal = tierOrder.reduce((sum, tier) => sum + byTier[tier], 0);
 
   return (
-    <Section
-      id="tc-distribution"
-      title="分布"
-      description="覆盖率 = 绑定 HyperOS Token 的属性 ÷ 可绑定属性。旧版 Kit 变量、非 HyperOS 库和未绑定都算未覆盖"
-    >
-      <div className="tc-box">
-        <table className="tc-table">
+    <section id="tc-distribution" aria-labelledby="tc-distribution-title" className="tc-fine">
+      <h2 id="tc-distribution-title" tabIndex={-1} className="tc-fine-title">
+        分布
+      </h2>
+      <p>旧版 Kit 变量、非 HyperOS 库和未绑定都算未覆盖。</p>
+        <table className="tc-table tc-fine-table">
           <caption className="sr-only">各属性类别的 Token 覆盖率</caption>
           <thead>
             <tr>
@@ -340,7 +274,7 @@ export function Distribution({ report }: { report: TokenCheckReport }) {
         </table>
 
         {report.targets.length > 1 ? (
-          <table className="tc-table tc-table--sub">
+          <table className="tc-table tc-fine-table">
             <caption className="sr-only">各检查目标的覆盖率</caption>
             <thead>
               <tr>
@@ -391,19 +325,19 @@ export function Distribution({ report }: { report: TokenCheckReport }) {
           </table>
         ) : null}
 
-        <div className="tc-box-foot">
+        <div className="tc-fine-tiers">
           <span className="text-fd-foreground">已绑定 Token 的层级</span>
           {tierTotal === 0 ? (
             <span>没有绑定 HyperOS Token 的属性</span>
           ) : (
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums">
+            <dl className="flex flex-wrap gap-x-5 gap-y-1 tabular-nums">
               {tierOrder.map((tier) => (
                 <div key={tier} className="flex items-baseline gap-2">
                   <dt>{tierLabels[tier]}</dt>
                   <dd className="font-medium text-fd-foreground">
                     {byTier[tier]}
                   </dd>
-                  <dd className="text-xs">
+                  <dd>
                     {formatRate(byTier[tier] / tierTotal)}
                   </dd>
                 </div>
@@ -411,7 +345,6 @@ export function Distribution({ report }: { report: TokenCheckReport }) {
             </dl>
           )}
         </div>
-      </div>
-    </Section>
+    </section>
   );
 }
