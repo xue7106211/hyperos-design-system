@@ -100,11 +100,21 @@ export function miuixInstanceDetail(
   const component = entry.components?.[node.componentId];
   if (!component) return null;
   const set = component.componentSetId ? entry.componentSets?.[component.componentSetId] : undefined;
+  const label = set ? `${set.name} / ${component.name}` : component.name;
   if (kitKeys.has(component.key) || (set && kitKeys.has(set.key))) {
-    const label = set ? `${set.name} / ${component.name}` : component.name;
     return `MIUIX 组件实例：${label}`;
   }
+  // 特例：部分稿子里的状态栏来自已失效的旧库，key 对不上 Kit，按组件名认定
+  if (isStatusBarName(set?.name) || isStatusBarName(component.name)) {
+    return `MIUIX 组件实例（按名称「状态栏」认定）：${label}`;
+  }
   return null;
+}
+
+function isStatusBarName(name: string | undefined): boolean {
+  if (!name) return false;
+  const trimmed = name.trim();
+  return trimmed === '状态栏' || trimmed.startsWith('状态栏/');
 }
 
 export function classifyNode(node: FigmaNode, ctx: ClassifyContext): Classification {

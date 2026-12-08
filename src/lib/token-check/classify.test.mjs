@@ -78,3 +78,27 @@ describe('插图判定', () => {
     assert.equal(classifyNode(node, ctx(node)).kind, 'included');
   });
 });
+
+describe('状态栏特例', () => {
+  const instanceCtx = (node, component, set) => ({
+    ...ctx(node),
+    entry: {
+      document: node,
+      components: { c1: component },
+      componentSets: set ? { s1: set } : {},
+      styles: {},
+    },
+  });
+
+  it('组件集名为「状态栏」的实例按 MIUIX 组件排除，即使 key 不在 Kit 里', () => {
+    const node = { id: '1', name: 'Status', type: 'INSTANCE', componentId: 'c1', children: [] };
+    const result = classifyNode(node, instanceCtx(node, { key: 'old', name: '类型=深色', componentSetId: 's1' }, { key: 'old-set', name: '状态栏' }));
+    assert.equal(result.reason, 'miuix-instance');
+  });
+
+  it('名称只是包含「状态栏」的业务组件照常统计', () => {
+    const node = { id: '1', name: '状态栏', type: 'INSTANCE', componentId: 'c1', children: [{ id: '2', name: 'Label', type: 'TEXT' }] };
+    const result = classifyNode(node, instanceCtx(node, { key: 'biz', name: '笔记状态栏提示' }));
+    assert.equal(result.kind, 'included');
+  });
+});

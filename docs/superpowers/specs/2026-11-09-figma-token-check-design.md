@@ -48,7 +48,7 @@
 
 - **鉴权**：服务端环境变量 `FIGMA_ACCESS_TOKEN`（个人 PAT，需 `file_content:read`）。只能读该账号有权限的文件。
 - **为什么要快照**：Variables REST API 需要 Enterprise 计划，小米是 Org 计划。所以变量定义（key、名称、scopes、描述、各模式值）通过 Figma MCP / Plugin API 离线导出进仓库。样式也一并放进快照，避免多一次请求。
-- **MIUIX 识别**：实例节点的 `componentId` → 响应中 `components[id].key`（及 `componentSetId` → `componentSets[id].key`），与 UI Kit 已发布组件 key 比对。Kit 文件列表由 `TOKEN_CHECK_KIT_FILE_KEYS` 配置，默认 `7PVSm4yEbknNLFaqauI4EM`。
+- **MIUIX 识别**：实例节点的 `componentId` → 响应中 `components[id].key`（及 `componentSetId` → `componentSets[id].key`），与 UI Kit 已发布组件 key 比对。Kit 文件列表由 `TOKEN_CHECK_KIT_FILE_KEYS` 配置，默认 `7PVSm4yEbknNLFaqauI4EM`。特例：主组件或组件集名称恰好是「状态栏」（或以「状态栏/」开头）的实例，即使 key 不在 Kit 里也按 MIUIX 实例排除，因为部分稿子的状态栏来自已失效的旧库。只看组件名，不看图层名。
 - **库绑定识别**：
   - 远程变量：`boundVariables.*.id` 形如 `VariableID:<key>/<localId>`，取 `/` 前的 key 查快照。
   - 本地变量：`VariableID:<n>:<m>`（无 `/`），记为 `other`。
