@@ -7,7 +7,7 @@
 .tools-shell,
 .arc-layer {
   /* 页面底比面板底暗一级，面板靠明度差和 hairline 边框成组 */
-  --tc-page: rgb(248 248 250);
+  --tc-page: #f9f9f8;
   --tc-panel: #ffffff;
   /* 面板内浅底：分组头、Footer、表头 */
   --tc-subtle: color-mix(in oklab, var(--color-fd-foreground) 3%, var(--tc-panel));
@@ -101,60 +101,273 @@
   max-width: none;
 }
 
+/* 首页 Hero：排版、通栏灰底、分隔线都来自 resources.css，这里只收紧工具页的上下间距 */
+.tc-hero::before {
+  /* 灰底向上延伸到 PillNav 后面，和 /resources 顶部一样整块灰 */
+  top: -100vh;
+}
+
+.tc-hero .tc-page-head {
+  text-align: center;
+}
+
 .tc-breadcrumb {
-  display: flex;
-  gap: 0.375rem;
   font-size: 0.875rem;
-  color: var(--color-fd-muted-foreground);
+  color: var(--color-muted);
 }
 
-h1.tc-title {
-  margin-top: 0.5rem;
-  font-size: 1.875rem;
-  line-height: 2.25rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  color: var(--color-fd-foreground);
+.tc-hero .resources-h1 {
+  margin-top: 1rem;
 }
 
-.tc-page--report h1.tc-title {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  letter-spacing: 0;
+.tc-hero .resources-rule {
+  margin: 4rem 0 2.5rem;
 }
 
-.tc-lede {
-  margin-top: 0.75rem;
-  font-size: 1rem;
-  line-height: 1.5rem;
-  text-wrap: pretty;
-  color: var(--color-fd-muted-foreground);
+@media (min-width: 768px) {
+  .tc-hero .resources-h1 {
+    margin-top: 1.25rem;
+  }
+
+  .tc-hero .resources-rule {
+    margin: 5rem 0 3rem;
+  }
 }
 
+/* 检查前页面底与 /resources 相同（Hero 下方比灰底亮一级）；出报告后回到面板对比更强的 --tc-page */
+.home-shell.tools-shell:has(.tc-page--compose) {
+  background-color: var(--color-gray-100);
+}
+
+/* 输入框：去掉圆角面板，换成 /resources 的直角 hairline 框 + 四角十字 */
+.tc-compose-frame .tc-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.tc-compose-frame .tc-panel-foot {
+  border-top-color: var(--resources-guide);
+  background: transparent;
+}
+
+/* 出报告后：Hero 收成一行左对齐的小标题，不要灰底、分隔线和说明 */
+.tc-page--report .tc-hero::before,
+.tc-page--report .tc-hero .resources-rule,
 .tc-page--report .tc-lede {
   display: none;
 }
 
-/* 检查范围：输入框下方三行安静的说明 */
-.tc-scope {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.5rem 1rem;
+.tc-page--report .tc-hero .tc-page-head {
+  text-align: left;
+}
+
+.tc-page--report .tc-hero h1.tc-title {
+  margin: 0.5rem 0 0;
+  text-align: left;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+}
+
+/* 首页说明区：小标题 + 示例发现 + 检查范围，和上面的输入框分成两块 */
+.tc-about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+h2.tc-about-title {
   margin: 0;
   font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--color-fd-muted-foreground);
+}
+
+.tc-sample-part {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--color-fd-muted-foreground);
+}
+
+.tc-sample-part--split,
+.tc-sample-scope {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--resources-guide, var(--tc-line));
+}
+
+.tc-sample-fix {
+  grid-column: 1 / -1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.tc-sample-cat {
+  font-size: 0.8125rem;
+  color: var(--color-fd-muted-foreground);
+}
+
+.tc-sample-count {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fd-muted-foreground);
+}
+
+.tc-sample-scope {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8125rem;
   line-height: 1.25rem;
   color: var(--color-fd-muted-foreground);
 }
 
-.tc-scope dt {
+.tc-sample-scope-label {
+  margin-right: 0.75rem;
+  font-weight: 500;
   color: var(--color-fd-foreground);
+}
+
+/* 首页示例发现：左侧代码绘制的手机局部，右侧报告里的说明行；只在检查前出现 */
+.tc-sample {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 0.75rem 1.25rem;
+  align-items: start;
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--resources-guide, var(--tc-border));
+  background: var(--tc-panel);
+}
+
+@media (max-width: 520px) {
+  .tc-sample {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tc-sample-shot {
+  overflow: hidden;
+  width: 168px;
+  height: 160px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--color-fd-foreground) 6%, var(--tc-panel));
+  box-shadow: 0 0 0 1px var(--tc-line-strong);
+}
+
+/* 手机局部用固定浅色绘制，深色主题下也像一张设计稿截图 */
+.tc-sample-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 10px 10px 8px;
+  background: #f7f7f7;
+  color: #1a1a1a;
+}
+
+.tc-sample-appbar {
+  font-size: 13px;
+  line-height: 16px;
   font-weight: 500;
 }
 
-.tc-scope dd {
-  margin: 0;
+.tc-sample-search {
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #ebebeb;
+  font-size: 8px;
+  line-height: 16px;
+  color: #999;
 }
+
+.tc-sample-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.tc-sample-line {
+  height: 4px;
+  width: 80%;
+  border-radius: 2px;
+  background: #e2e2e2;
+}
+
+.tc-sample-line--title {
+  width: 50%;
+  background: #c9c9c9;
+}
+
+.tc-sample-line--short {
+  width: 36%;
+}
+
+.tc-sample-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: auto;
+  height: 22px;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.tc-sample-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #b5b5b5;
+}
+
+.tc-sample-mark {
+  inset: -3px;
+}
+
+.tc-sample-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.tc-sample-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tc-sample-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-fd-foreground);
+}
+
+.tc-sample-desc {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-fd-muted-foreground);
+  text-wrap: pretty;
+}
+
+.tc-sample-kv {
+  margin-top: 0.25rem;
+}
+
 
 /* 出报告后的输入行 */
 .tc-checked {
@@ -188,6 +401,15 @@ h1.tc-title {
   min-width: 0;
   align-items: center;
   gap: 0.5rem;
+}
+
+.tc-checked-figma {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.9375rem;
+  margin-right: 0.375rem;
+  vertical-align: -0.125rem;
+  color: var(--color-fd-muted-foreground);
 }
 
 .tc-checked-link {
@@ -321,11 +543,6 @@ h1.tc-title {
   color: var(--color-fd-foreground);
 }
 
-.tc-report-heading {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-}
-
 /* 标题后的数量：安静的数字 */
 .tc-count {
   font-size: 0.875rem;
@@ -383,30 +600,17 @@ h1.tc-title {
 
 .tc-report {
   display: grid;
-  grid-template-areas: 'head' 'aside' 'body';
+  grid-template-areas: 'aside' 'body';
   grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 
 @media (min-width: 1024px) {
   .tc-report {
-    grid-template-areas: 'head aside' 'body aside';
+    grid-template-areas: 'body aside';
     grid-template-columns: minmax(0, 1fr) 14rem;
-    grid-template-rows: auto 1fr;
     column-gap: 3rem;
   }
-}
-
-.tc-report-head {
-  grid-area: head;
-}
-
-.tc-report-heading {
-  font-size: 1.5rem;
-  line-height: 2rem;
-  font-weight: 500;
-  text-wrap: balance;
-  color: var(--color-fd-foreground);
 }
 
 .tc-report-body {
@@ -1361,11 +1565,21 @@ p.tc-row.tc-row-text {
 
 /* ---------- 位置标注、路径、色值 ---------- */
 
-/* 全页只有节点 id 和色值用等宽字体 */
+/* Token 名、字段名、色值、节点 id 用等宽字体 Geist Mono（根布局加载）；中文回退到系统字体 */
 .tc-mono,
-.tc-node-id {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+.tc-node-id,
+.tc-token {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+/* 等宽字形比同字号正文显大，缩一档；长名字允许在任意位置断行 */
+.tc-token {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+  background: none;
+  padding: 0;
+  color: inherit;
 }
 
 .tc-mono {
@@ -1557,16 +1771,6 @@ p.tc-row.tc-row-text {
   line-height: 1.75rem;
   font-weight: 500;
   text-wrap: balance;
-  color: var(--color-fd-foreground);
-}
-
-.tc-diff {
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-fd-muted-foreground);
-}
-
-.tc-diff--better {
   color: var(--color-fd-foreground);
 }
 

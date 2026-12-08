@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Accordion } from '@/components/arc/accordion/accordion';
 import { EmptyState } from '@/components/arc/empty-state/empty-state';
-import { findingTitle, tokenDisplay } from '@/lib/token-check/check-labels';
+import { findingTitle } from '@/lib/token-check/check-labels';
 import { FindingPreview } from './FindingPreview';
 import { groupFindings, uiCount, type CheckSection, type FindingGroup, type SameUi } from '@/lib/token-check/finding-groups';
 import { waiverKey } from '@/lib/token-check/review-state';
@@ -26,6 +26,7 @@ import {
   nodeIdOf,
   Section,
   SeverityBadge,
+  TokenText,
 } from './primitives';
 
 const PAGE_SIZE = 20;
@@ -82,7 +83,7 @@ function CheckBlock({ section }: { section: CheckSection }) {
           id: group.key,
           title: (
             <span className="tc-finding-title">
-              <span className="tc-finding-message">{findingTitle(group.message)}</span>
+              <span className="tc-finding-message"><TokenText text={findingTitle(group.message)} /></span>
             </span>
           ),
           meta: (
@@ -113,20 +114,20 @@ function FindingGroupBody({ group, active }: { group: FindingGroup; active: bool
   const remaining = group.ui.length - shown.length;
   return (
     <div className="tc-fix-layers">
-      <p className="tc-finding-detail">{group.message}</p>
+      <p className="tc-finding-detail"><TokenText text={group.message} /></p>
       <dl className="tc-kv tc-finding-kv">
         <dt>字段</dt>
-        <dd>{findingFieldLabel(group.field)}</dd>
+        <dd><code className="tc-token">{findingFieldLabel(group.field)}</code></dd>
         {group.current ? (
           <>
             <dt>当前</dt>
-            <dd>{tokenDisplay(group.current)}</dd>
+            <dd><TokenText text={group.current} /></dd>
           </>
         ) : null}
         {group.suggestion ? (
           <>
             <dt>建议</dt>
-            <dd>{tokenDisplay(group.suggestion)}</dd>
+            <dd><TokenText text={group.suggestion} /></dd>
           </>
         ) : null}
       </dl>
@@ -155,7 +156,7 @@ function SameUiRow({ ui, groupMessage, active }: { ui: SameUi; groupMessage: str
       ) : null}
       <span className="min-w-0 flex-1">
         <LayerPath path={f.path} />
-        {f.message !== groupMessage ? <span className="tc-finding-note">{f.message}</span> : null}
+        {f.message !== groupMessage ? <span className="tc-finding-note"><TokenText text={f.message} /></span> : null}
         {others > 0 ? (
           <span className="tc-finding-note">
             同类 UI 共 {ui.findings.length} 处，通常改组件或其中一处即可。{' '}

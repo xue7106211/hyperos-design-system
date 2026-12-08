@@ -1,6 +1,6 @@
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import type { Metadata, Viewport } from 'next';
-import { Inter, Geist } from 'next/font/google';
+import { Inter, Geist, Geist_Mono } from 'next/font/google';
 import { Suspense } from 'react';
 import { AiAssistant } from '@/components/ai/AiAssistant';
 import { SkipLink } from '@/components/SkipLink';
@@ -10,6 +10,7 @@ import './global.css';
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
 
 const inter = Inter({
   subsets: ['latin'],
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="zh-CN" className={cn(inter.className, "font-sans", geist.variable)} suppressHydrationWarning>
+    <html lang="zh-CN" className={cn(inter.className, "font-sans", geist.variable, geistMono.variable)} suppressHydrationWarning>
       <body className="flex flex-col min-h-dvh">
         <RootProvider>
           <SkipLink />

@@ -4,6 +4,7 @@ import { Badge, type BadgeTone } from '@/components/arc/badge/badge';
 import { HoverCard } from '@/components/arc/hover-card/hover-card';
 import { Tooltip } from '@/components/arc/tooltip/tooltip';
 import { cn } from '@/lib/cn';
+import { tokenDisplay } from '@/lib/token-check/check-labels';
 import type { BindingState, CoverageStat, FindingSeverity } from '@/lib/token-check/types';
 import { formatRate, severityLabels, stateLabels } from './labels';
 
@@ -206,6 +207,19 @@ export function RateText({ stat, className }: { stat: CoverageStat; className?: 
   return <span className={cn('tabular-nums', className)}>{stat.total > 0 ? formatRate(stat.rate) : '—'}</span>;
 }
 
+/** Figma 标志（单色，跟随文字颜色），用来标明链接指向 Figma 文件 */
+export function FigmaMark({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 38 57" className={className} fill="currentColor">
+      <path d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0Z" />
+      <path d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0Z" />
+      <path d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19Z" />
+      <path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5Z" />
+      <path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5Z" />
+    </svg>
+  );
+}
+
 /** 「在 Figma 中打开」：中性色图标按钮，悬停才变蓝 */
 export function FigmaLink({ href, label }: { href: string; label: string }) {
   return (
@@ -328,5 +342,26 @@ export function DetailTip({
     >
       {children}
     </HoverCard>
+  );
+}
+
+const TOKEN_NAME = /(miuix_[A-Za-z0-9_]+)/;
+
+/** 去掉目录前缀后，把文本里的 Token 名（miuix_*）换成等宽字体；其余文字保持原样 */
+export function TokenText({ text }: { text: string }) {
+  return (
+    <>
+      {tokenDisplay(text)
+        .split(TOKEN_NAME)
+        .map((part, i) =>
+          i % 2 === 1 ? (
+            <code key={i} className="tc-token">
+              {part}
+            </code>
+          ) : (
+            part
+          ),
+        )}
+    </>
   );
 }

@@ -9,7 +9,7 @@ import { createContext, useContext } from 'react';
 import { parseColor, suggestionKey, type SuggestionMap, type TokenSuggestion } from '@/lib/token-check/nearest';
 import type { BindingState, PropertyCategory } from '@/lib/token-check/types';
 import { categoryLabels, stateLabels } from './labels';
-import { ValueText } from './primitives';
+import { TokenText, ValueText } from './primitives';
 
 export const SuggestionsContext = createContext<SuggestionMap | undefined>(undefined);
 
@@ -134,7 +134,7 @@ function Near({
               ) : (
                 <span className="tc-dc-num">{s.values[s.matchedMode]}</span>
               )}
-              <span className="tc-dc-token" title={s.name}>
+              <span className="tc-dc-token tc-token" title={s.name}>
                 {displayName(s.name)}
               </span>
               <span className="tc-dc-note">
@@ -233,7 +233,16 @@ export function ValueCard({
       {layers?.length ? <Where layers={layers} total={total ?? layers.length} /> : null}
       <Near category={category} suggestions={suggestions} />
       <Themes category={category} value={value} token={suggestions?.[0]} />
-      {notes.length ? <p className="tc-dc-foot">{notes.join(' · ')}</p> : null}
+      {notes.length ? (
+        <p className="tc-dc-foot">
+          {notes.map((note, i) => (
+            <span key={i}>
+              {i > 0 ? ' · ' : null}
+              <TokenText text={note} />
+            </span>
+          ))}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -246,7 +255,16 @@ export function LayerCard({ path, meta }: { path: string[]; meta: (string | null
         <p className="tc-dc-label">图层位置</p>
         <Crumbs path={path} />
       </section>
-      {notes.length ? <p className="tc-dc-foot">{notes.join(' · ')}</p> : null}
+      {notes.length ? (
+        <p className="tc-dc-foot">
+          {notes.map((note, i) => (
+            <span key={i}>
+              {i > 0 ? ' · ' : null}
+              <TokenText text={note} />
+            </span>
+          ))}
+        </p>
+      ) : null}
     </div>
   );
 }
