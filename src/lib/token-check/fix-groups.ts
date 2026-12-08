@@ -17,8 +17,6 @@ export type FixGroup = {
   issues: BindableProperty[];
   /** 涉及的图层数（同一图层多个字段只算一次） */
   nodeCount: number;
-  /** 其中来自 MIUIX 实例覆写的属性数 */
-  overrideCount: number;
 };
 
 const categoryRank: Record<PropertyCategory, number> = {
@@ -51,14 +49,12 @@ export function groupIssuesByFix(issues: BindableProperty[]): FixGroup[] {
         tokenLabel,
         issues: [],
         nodeCount: 0,
-        overrideCount: 0,
         nodes: new Set(),
       };
       groups.set(key, group);
     }
     group.issues.push(issue);
     group.nodes.add(`${issue.targetIndex ?? ''}:${issue.nodeId}`);
-    if (issue.fromInstanceOverride) group.overrideCount += 1;
   }
 
   // 列表按类别聚在一起（顺序同筛选栏），类别内再按影响面从大到小

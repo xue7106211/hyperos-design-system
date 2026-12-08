@@ -193,7 +193,7 @@ export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
   );
 }
 
-/** 「实例覆写」「疑似插图」这类说明性标签 */
+/** 「疑似插图」这类说明性标签 */
 export function Tag({ children }: { children: string }) {
   return (
     <Badge tone="neutral" size="sm" outline>

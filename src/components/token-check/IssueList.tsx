@@ -223,7 +223,7 @@ function FixLayers({ fix, onWaive }: { fix: FixGroup; onWaive: WaiveHandler }) {
               content={
                 <LayerCard
                   path={issue.path}
-                  meta={layerMeta(issue, [issue.field, issue.fromInstanceOverride ? '实例覆写' : null])}
+                  meta={layerMeta(issue, [issue.field])}
                 />
               }
             >
@@ -319,7 +319,7 @@ function IssueProp({ issue }: { issue: BindableProperty }) {
               category={issue.category}
               state={issue.state}
               value={issue.value}
-              footer={[tokenLabelOf(issue) ?? '', issue.field, issue.fromInstanceOverride ? '实例覆写' : '']}
+              footer={[tokenLabelOf(issue) ?? '', issue.field]}
             />
           )
         }

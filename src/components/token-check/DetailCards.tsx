@@ -215,7 +215,7 @@ export function ValueCard({
   /** 涉及的图层，给「按修复」条目用；按图层视图里已经在行上，不传 */
   layers?: CardLayer[];
   total?: number;
-  /** 末尾一行补充：旧版变量名、收益、实例覆写等 */
+  /** 末尾一行补充：旧版变量名、收益等 */
   footer?: string[];
 }) {
   const suggestions = useSuggestions(category, value);

@@ -95,8 +95,6 @@ export type BindableProperty = {
   /** state = 'hyperos' 时的 Token / 样式信息 */
   /** state = 'hyperos' 或 'legacy' 时的 Token / 样式信息；legacy 时 collection 为旧集合名 */
   token?: { name: string; tier?: TokenTier; kind: 'variable' | 'style'; collection?: string };
-  /** 位于 MIUIX 实例内、但被覆写的属性 */
-  fromInstanceOverride?: boolean;
   figmaUrl: string;
   /** 所属检查目标在 report.targets 中的下标（引擎填充） */
   targetIndex?: number;

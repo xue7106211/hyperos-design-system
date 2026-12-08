@@ -71,7 +71,7 @@
    - 名称命中 `/标注|说明|注释|备注|交互|annotation|redline|spec|note/i`；
    - 类型为 `STICKY`、`CONNECTOR`、`SHAPE_WITH_TEXT`、`WIDGET`、`EMBED`、`LINK_UNFURL`；
    - Section 的直接子级 `TEXT`（画板外的游离说明）。
-3. **miuix-instance**：主组件 key 属于 MIUIX Kit。实例内部不统计，**但 `overrides` 中列出的 `fills` / `strokes` / `effects` / 文字样式 / 圆角 / 间距字段仍计入**，并标 `fromInstanceOverride`。
+3. **miuix-instance**：主组件 key 属于 MIUIX Kit。整个实例不在评估范围内：待绑定评估和准确性评估都不统计实例内部，包括设计师在实例上做的覆写（如改了状态栏文字颜色）。组件本身的 Token 由 UI Kit 维护。
 4. **illustration**：
    - 子树全部由矢量类节点组成（`VECTOR`、`BOOLEAN_OPERATION`、`STAR`、`LINE`、`ELLIPSE`、`REGULAR_POLYGON`、`POLYGON`、`RECTANGLE`），不含 `TEXT`，且至少 2 个矢量节点；同时路径类矢量（`VECTOR` / `BOOLEAN_OPERATION` / `STAR` / 多边形）占一半以上、子树内没有自动布局。矩形和圆拼出的控件（如滑条轨道）因此不会被误排除（2026-11-09 用 UI Kit Slider 实测修正）；
    - 或节点有 `IMAGE` 填充；

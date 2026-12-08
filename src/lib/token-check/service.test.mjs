@@ -126,7 +126,7 @@ describe('handleTokenCheck', () => {
     assert.equal(result.status, 200);
     assert.equal(result.body.ok, true);
     assert.equal(result.body.report.targets.length, 1, '重复链接去重');
-    assert.equal(result.body.report.coverage.overall.total, 16);
+    assert.equal(result.body.report.coverage.overall.total, 15);
   });
 
   it('accepts page links', async () => {

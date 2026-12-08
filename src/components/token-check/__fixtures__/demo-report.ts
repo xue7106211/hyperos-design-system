@@ -155,7 +155,6 @@ const settingsIssues: BindableProperty[] = [
     field: 'fills[0]',
     state: 'unbound',
     value: '#3482FF',
-    fromInstanceOverride: true,
   }),
   issue({
     fileKey: SETTINGS_KEY,
@@ -249,7 +248,6 @@ const notifyIssues: BindableProperty[] = [
     field: 'cornerRadius',
     state: 'unbound',
     value: '16',
-    fromInstanceOverride: true,
   }),
 ];
 

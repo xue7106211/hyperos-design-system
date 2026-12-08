@@ -150,9 +150,8 @@ export function reportToMarkdown(
   if (report.issues.length) {
     push('| 图层 | 类别 | 字段 | 状态 | 当前值 |', '| --- | --- | --- | --- | --- |');
     for (const issue of report.issues) {
-      const suffix = issue.fromInstanceOverride ? '（实例覆写）' : '';
       push(
-        `| ${link(cell(issue.path.join(' / ')), issue.figmaUrl)} | ${CATEGORY_LABELS[issue.category]}${suffix} | \`${cell(issue.field)}\` | ${STATE_LABELS[issue.state]} | ${cell(issue.value)}${issue.state === 'legacy' && issue.token ? `（${cell(tokenDisplay(issue.token.name))}）` : ''} |`,
+        `| ${link(cell(issue.path.join(' / ')), issue.figmaUrl)} | ${CATEGORY_LABELS[issue.category]} | \`${cell(issue.field)}\` | ${STATE_LABELS[issue.state]} | ${cell(issue.value)}${issue.state === 'legacy' && issue.token ? `（${cell(tokenDisplay(issue.token.name))}）` : ''} |`,
       );
     }
   } else {

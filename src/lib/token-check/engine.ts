@@ -79,17 +79,6 @@ function dedupe<T>(items: T[], keyOf: (item: T) => string): T[] {
 }
 
 /** 收集 MIUIX 实例（含嵌套实例）声明的覆写：节点 id → 被覆写字段 */
-function collectOverrides(node: FigmaNode, into = new Map<string, Set<string>>()): Map<string, Set<string>> {
-  if (node.type === 'INSTANCE') {
-    for (const override of node.overrides ?? []) {
-      const fields = into.get(override.id) ?? new Set<string>();
-      override.overriddenFields.forEach((field) => fields.add(field));
-      into.set(override.id, fields);
-    }
-  }
-  for (const child of node.children ?? []) collectOverrides(child, into);
-  return into;
-}
 
 /**
  * 画板：Section 里的顶层 Frame，或父级未知的根 Frame（直接选中画板）。
@@ -131,7 +120,6 @@ function analyzeTarget(
   const propertyContext = (
     node: FigmaNode,
     path: string[],
-    overriddenFields?: ReadonlySet<string>,
     isArtboard?: boolean,
   ) => ({
     fileKey: target.fileKey,
@@ -139,16 +127,8 @@ function analyzeTarget(
     library,
     path,
     figmaUrl: urlOf(node.id),
-    overriddenFields,
     isArtboard,
   });
-
-  const walkOverrides = (node: FigmaNode, path: string[], overrides: Map<string, Set<string>>) => {
-    if (!isVisible(node)) return;
-    const fields = overrides.get(node.id);
-    if (fields?.size) result.props.push(...extractProperties(node, propertyContext(node, path, fields)));
-    for (const child of node.children ?? []) walkOverrides(child, [...path, child.name], overrides);
-  };
 
   const walk = (node: FigmaNode, parent: FigmaNode | null, path: string[], insidePossibleIllustration: boolean) => {
     if (layout?.outside.has(node.id)) {
@@ -190,7 +170,6 @@ function analyzeTarget(
         nodeCount: countNodes(node),
         figmaUrl: urlOf(node.id),
       });
-      if (classification.reason === 'miuix-instance') walkOverrides(node, path, collectOverrides(node));
       return;
     }
 
@@ -207,7 +186,7 @@ function analyzeTarget(
       if (classification.uncertain.kind === 'possible-illustration') flagged = true;
     }
 
-    result.props.push(...extractProperties(node, propertyContext(node, path, undefined, isBoard || isArtboard(node, parent ? parent.type : rootParentType))));
+    result.props.push(...extractProperties(node, propertyContext(node, path, isBoard || isArtboard(node, parent ? parent.type : rootParentType))));
     for (const child of node.children ?? []) walk(child, node, [...path, child.name], flagged);
   };
 
