@@ -2026,21 +2026,34 @@ p.tc-row.tc-row-text {
   user-select: none;
 }
 
+/* 底色比 --tc-subtle 深一档，白底页面上也能看出占位；转圈加文字，明确是在加载 */
 .tc-preview--loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
   cursor: default;
-  background: var(--tc-subtle);
-  animation: tc-preview-pulse 1.2s ease-in-out infinite;
+  font-size: 0.75rem;
+  color: var(--color-fd-muted-foreground);
+  background: color-mix(in oklab, var(--color-fd-foreground) 6%, var(--tc-panel));
+}
+
+.tc-preview-spinner {
+  width: 1rem;
+  height: 1rem;
+  animation: tc-preview-spin 0.9s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tc-preview--loading {
-    animation: none;
+  .tc-preview-spinner {
+    animation-duration: 2.4s;
   }
 }
 
-@keyframes tc-preview-pulse {
-  50% {
-    opacity: 0.55;
+@keyframes tc-preview-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -2107,6 +2120,7 @@ p.tc-row.tc-row-text {
 .tc-screen-frame {
   position: relative;
   margin: 0 auto;
+  background: var(--tc-subtle);
   box-shadow: 0 0 0 1px var(--tc-line-strong);
 }
 

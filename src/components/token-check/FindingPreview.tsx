@@ -1,6 +1,6 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/arc/button/button';
 import { fitCrop } from '@/lib/token-check/preview';
@@ -22,12 +22,22 @@ function requestScreen(preview: Preview): Promise<string> {
       .then((res) => res.json())
       .then((body: { ok: boolean; url?: string; error?: { message: string } }) => {
         if (!body.ok || !body.url) throw new Error(body.error?.message ?? '配图加载失败');
-        return body.url;
+        return preloadImage(body.url);
       });
     imageRequests.set(key, request);
     request.catch(() => imageRequests.delete(key));
   }
   return request;
+}
+
+/** 接口只返回图片地址，图片本身还要下载；下载并解码完再显示，加载态一直保持到这一步，避免先出现空白 */
+function preloadImage(url: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(url);
+    img.onerror = () => reject(new Error('配图下载失败'));
+    img.src = url;
+  });
 }
 
 type State = { status: 'idle' | 'loading' } | { status: 'ready'; url: string } | { status: 'error'; message: string };
@@ -79,7 +89,12 @@ export function FindingPreview({ preview, label, active }: { preview: Preview; l
     );
   }
   if (state.status !== 'ready') {
-    return <span className="tc-preview tc-preview--loading" style={size} aria-label="配图加载中" />;
+    return (
+      <span className="tc-preview tc-preview--loading" style={size} role="status">
+        <Loader2 aria-hidden className="tc-preview-spinner" strokeWidth={1.5} />
+        配图加载中
+      </span>
+    );
   }
 
   return (
