@@ -1,0 +1,89 @@
+---
+title: 滑动选择器 · 代码
+description: SeekBar 工程接入说明——普通、分段、中心点吸附与中心偏移四种用法
+platforms: [android]
+maintainer: 薛一飞
+maintainerOpenId: ou_cd8297ba73b43960fcbc8821d2c714fd
+---
+
+## 普通 SeekBar
+
+![普通 SeekBar](/media/os4/components/inputs/slider/code/normal.png)
+
+使用示例：
+
+```xml
+<miuix.androidbasewidget.widget.SeekBar
+    android:id="@+id/your_id"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:contentDescription="seekbar"
+    android:max="500"
+    android:progress="300"
+    android:min="0" />
+```
+
+## 分段 SeekBar
+
+![分段 SeekBar](/media/os4/components/inputs/slider/code/scale.png)
+
+设置属性：`app:scaleEnable="true"`
+
+使用示例：
+
+```xml
+<miuix.androidbasewidget.widget.SeekBar
+    android:id="@+id/your_id"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:contentDescription="seekbar"
+    app:scaleEnable="true"
+    android:max="5"
+    android:progress="1" />
+```
+
+## 中心点吸附 SeekBar
+
+![中心点吸附 SeekBar](/media/os4/components/inputs/slider/code/middle.png)
+
+设置属性：`app:middleEnabled="true"`
+
+用 `app:minMiddle` 和 `app:maxMiddle` 设置中心吸附区域，默认分别为 `0.46` 和 `0.54`。
+
+使用示例：
+
+```xml
+<miuix.androidbasewidget.widget.SeekBar
+    android:id="@+id/your_id"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:contentDescription="seekbar"
+    app:middleEnabled="true"
+    app:minMiddle="0.46"
+    app:maxMiddle="0.54"
+    android:max="1000"
+    android:progress="700" />
+```
+
+## 中心偏移 SeekBar
+
+![中心偏移 SeekBar](/media/os4/components/inputs/slider/code/balance.png)
+
+设置属性：`app:balanceEnable="true"`
+
+用 `app:balanceProgress` 设置中心起始位置，例如 `app:balanceProgress="500"`。可配合 `app:middleEnabled` 使用，实现吸附效果。
+
+使用示例：
+
+```xml
+<miuix.androidbasewidget.widget.SeekBar
+    android:id="@+id/your_id"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:contentDescription="seekbar"
+    app:balanceProgress="500"
+    app:balanceEnable="true"
+    android:max="1000"
+    android:progress="400"
+    android:min="0" />
+```
