@@ -1356,6 +1356,11 @@ h2.tc-about-title {
 
 /* ---------- 按修复 ---------- */
 
+/* 外层卡片已有边框，去掉 Accordion 自带的顶线，避免顶部出现双线 */
+.tc-fixes {
+  border-top: 0;
+}
+
 .tc-fixes > div:last-child {
   border-bottom: 0;
 }
