@@ -201,11 +201,6 @@ const config = {
         permanent: true,
       },
       {
-        source: '/docs/os4/components/inputs/slider',
-        destination: '/docs/os4/components/inputs/switch',
-        permanent: true,
-      },
-      {
         source: '/docs/os4/components/inputs/image-picker',
         destination: '/docs/os4/components/inputs/switch',
         permanent: true,
