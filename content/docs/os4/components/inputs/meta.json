@@ -2,6 +2,7 @@
   "title": "选择和输入",
   "pages": [
     "switch",
+    "slider",
     "date-time-picker"
   ]
 }
